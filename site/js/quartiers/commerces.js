@@ -1,22 +1,21 @@
-// Le quartier des boutiques : Lunéa, Gio Bank, le marché et son manège.
+// Le quartier des boutiques : Gio Bank, le marché et son manège.
 import { hasard } from "../kit.js";
 import { boucle } from "../circulation.js";
 import { GRILLE, jardin, pate, rues, vie } from "../urbanisme.js";
-import { banque, lunea } from "../batiments/boutiques.js";
+import { banque } from "../batiments/boutiques.js";
 import { manege } from "../batiments/fete.js";
 
 export const commerces = {
   id: "commerces", nom: "Les boutiques", case: [-1, 0],
   vues: [
-    { nom: "Lunéa", oeil: [26, 26, -12], cible: [0, 10, -118] },
     { nom: "Gio Bank", oeil: [-98, 24, -52], cible: [-131, 12, -128] },
     { nom: "Le marché", oeil: [48, 38, 92], cible: [0, 4, 0] },
   ],
   construire(ch, ville) {
     rues(ch, (dx, dz) => ville.voisin(this, dx, dz), GRILLE, GRILLE);
-    ch.ilot(0, -131, 108, 130, { bord: 4 }); ch.dans(0, -120, 0, () => lunea(ch));
+    jardin(ch, 0, -131, 108);
     ch.ilot(-131, -131, 130, 130, { bord: 4 }); ch.dans(-131, -122, 0, () => banque(ch));
-    for (const [cx, cz, w] of [[0, -131, 50], [-131, -131, 60]]) for (let i = 0; i < 9; i++) for (const s of [-1, 1]) ch.pose(i % 3 ? "arbre" : "palmier", cx + s * (w - 6), cz - 52 + i * 13, { y: 0.3, ry: i });
+    for (const [cx, cz, w] of [[-131, -131, 60]]) for (let i = 0; i < 9; i++) for (const s of [-1, 1]) ch.pose(i % 3 ? "arbre" : "palmier", cx + s * (w - 6), cz - 52 + i * 13, { y: 0.3, ry: i });
     pate(ch, 131, -131, 130, 130, 3, 5, 31); pate(ch, 131, 0, 130, 108, 3, 5, 33); pate(ch, -131, 0, 130, 108, 3, 5, 36);
     pate(ch, 131, 131, 130, 130, 2, 4, 39); pate(ch, 0, 131, 108, 130, 2, 3, 41); jardin(ch, -131, 131);
     marche(ch, ville.temps);

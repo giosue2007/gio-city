@@ -3,7 +3,7 @@
 Gio City sur ton PC : http://127.0.0.1:8004
 
 Ce petit serveur donne les fichiers de la ville au navigateur, et il lance aussi
-Gio Hôtel, FC Gio, Gio Bank et Lunéa s'ils sont installés et pas encore allumés. Quand tu fais
+Gio Hôtel, FC Gio et Gio Bank s'ils sont installés et pas encore allumés. Quand tu fais
 Ctrl + C, il arrête seulement les sites qu'il a lancés lui-même.
 Il n'a besoin que de Python : rien d'autre à installer.
 """
@@ -23,7 +23,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 SITE = ICI / "site"
 JOURNAUX = ICI / "journaux"
-VERSION = "1.1"
+VERSION = "1.2"
 
 
 def lire_sites():
@@ -37,28 +37,6 @@ def ouvert(port, attente=0.3):
             return True
     except OSError:
         return False
-
-
-class Statique(SimpleHTTPRequestHandler):
-    """Un site fait de simples pages (Lunéa). Les fichiers cachés (.git...) ne se lisent pas."""
-
-    extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
-                      ".html": "text/html; charset=utf-8",
-                      ".js": "text/javascript; charset=utf-8"}
-
-    def send_head(self):
-        chemin = Path(self.translate_path(self.path))
-        dedans = chemin.relative_to(Path(self.directory).resolve())
-        if any(p.startswith(".") for p in dedans.parts):
-            self.send_error(404)
-            return None
-        return super().send_head()
-
-    def list_directory(self, path):
-        self.send_error(404)
-
-    def log_message(self, *args):
-        pass
 
 
 class Ville(SimpleHTTPRequestHandler):
@@ -98,12 +76,6 @@ def lancer_les_sites():
         script = dossier / "scripts" / "start.sh"
         if ouvert(s["port"]):
             print(f"  {s['nom']} : déjà allumé")
-        elif s.get("statique") and (dossier / "index.html").exists():
-            pages = ThreadingHTTPServer(("127.0.0.1", s["port"]),
-                                        partial(Statique, directory=str(dossier)))
-            pages.daemon_threads = True
-            threading.Thread(target=pages.serve_forever, daemon=True).start()
-            print(f"  {s['nom']} : je l'allume")
         elif not script.exists():
             print(f"  {s['nom']} : pas installé ici, son bâtiment ne s'ouvrira pas")
         else:

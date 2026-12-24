@@ -2,7 +2,6 @@
 import json
 import re
 import sys
-import tempfile
 import threading
 import unittest
 import urllib.error
@@ -35,28 +34,6 @@ class Fichiers(unittest.TestCase):
             self.assertIn(f'site: "{s["id"]}"', batiments)
         ports = [s["port"] for s in serveur.lire_sites()]
         self.assertEqual(len(ports), len(set(ports)))
-
-
-class SiteStatique(unittest.TestCase):
-    def test_les_fichiers_caches_restent_caches(self):
-        with tempfile.TemporaryDirectory() as d:
-            dossier = Path(d).resolve()
-            (dossier / "index.html").write_text("bonjour", encoding="utf-8")
-            (dossier / ".git").mkdir()
-            (dossier / ".git" / "config").write_text("secret", encoding="utf-8")
-            s = ThreadingHTTPServer(("127.0.0.1", 0),
-                                    partial(serveur.Statique, directory=str(dossier)))
-            threading.Thread(target=s.serve_forever, daemon=True).start()
-            base = f"http://127.0.0.1:{s.server_port}"
-            with urllib.request.urlopen(base + "/") as r:
-                self.assertEqual(r.read(), b"bonjour")
-            for chemin in ("/.git/config", "/%2egit/config"):
-                with self.assertRaises(urllib.error.HTTPError) as e:
-                    urllib.request.urlopen(base + chemin)
-                self.assertEqual(e.exception.code, 404)
-                e.exception.close()
-            s.shutdown()
-            s.server_close()
 
 
 class Serveur(unittest.TestCase):

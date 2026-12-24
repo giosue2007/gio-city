@@ -3,11 +3,11 @@
 Une ville en 3D dans le navigateur, faite avec Three.js. Projet de démonstration de Giosue.
 
 - **La Grande Place** : la fontaine, les lettres GIO CITY, **Gio Hôtel** et le **stade du FC Gio**
-- **Les boutiques** : **Lunéa**, **Gio Bank**, le marché et son manège
+- **Les boutiques** : **Gio Bank**, le marché et son manège
 - **Le port** : les voiliers, le grand bateau et le phare
 - **La plage** : les parasols, la jetée et la grande roue
 
-Un clic sur l'hôtel, le stade, Lunéa ou la banque ouvre son site.
+Un clic sur l'hôtel, le stade ou la banque ouvre son site.
 
 ## Lancer
 
@@ -16,7 +16,7 @@ giocity
 ```
 
 La ville s'ouvre sur http://127.0.0.1:8004. La commande allume aussi Gio Bank (8001),
-Gio Hôtel (8002), FC Gio (8003) et Lunéa (8005) s'ils sont installés. `Ctrl + C` arrête la ville et les sites qu'elle a allumés.
+Gio Hôtel (8002), FC Gio (8003) et Gio Bank (8001) s'ils sont installés. `Ctrl + C` arrête la ville et les sites qu'elle a allumés.
 
 ## Se déplacer
 
