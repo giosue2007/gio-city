@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gio City</title>
+  <meta name="claude:search" content="Gio City, une ville en 3D dans le navigateur : on la survole, on marche dans les rues, on entre dans un hôtel, une banque et un stade, on tire au but, on conduit une voiture et un bateau, on cherche des pièces, on monte dans la grande roue. Neige en hiver. Vue colorée, jour et nuit, port et plage.">
   <meta name="description" content="Gio City, une ville 3D : la place, les boutiques, le port et la plage.">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -12,7 +13,7 @@
 </head>
 <body>
   <header><h1 class="cache">Gio City</h1></header>
-  <canvas id="ville" aria-label="La ville en 3D. Les flèches du clavier déplacent la vue. Les liens Gio Hôtel et FC Gio ouvrent leurs sites."></canvas>
+  <canvas id="ville" aria-label="La ville en 3D. Les flèches du clavier déplacent la vue. Les liens Gio Hôtel, FC Gio et Gio Bank ouvrent les bâtiments."></canvas>
   <div id="chargement" role="status"><b>Gio City</b><span>La ville se construit…</span></div>
   <div id="portes"></div>
   <nav class="barre" aria-label="Se déplacer dans la ville">
@@ -20,9 +21,26 @@
     <button type="button" id="marcher" aria-pressed="false">🚶 Marcher</button>
     <button type="button" id="nuit" aria-pressed="false">🌙 Nuit</button>
   </nav>
+  <div id="haut">
+    <button type="button" id="compteur" aria-label="Voir les missions">🪙</button>
+    <button type="button" id="neige" aria-pressed="false">❄️ Neige</button>
+  </div>
+  <canvas id="carte" role="img" aria-label="Petite carte de la ville. Clique pour y aller."></canvas>
+  <p id="lieu" role="status"></p>
+  <p id="vitesse"></p>
+  <p id="toast" role="status"></p>
+  <button type="button" id="agir" hidden></button>
+  <div id="rideau"></div>
   <div id="pave" role="group" aria-label="Marcher"><button type="button" data-pas="tg" aria-label="Tourner à gauche">◀</button><button type="button" data-pas="av" aria-label="Avancer">▲</button><button type="button" data-pas="ar" aria-label="Reculer">▼</button><button type="button" data-pas="td" aria-label="Tourner à droite">▶</button></div>
   <p class="aide">Glisse pour tourner · molette pour zoomer · clic droit ou flèches pour avancer</p>
   <p id="mesure"></p>
+  <dialog id="missions" aria-labelledby="missions-nom">
+    <h2 id="missions-nom">Tes missions</h2>
+    <ul id="liste"></ul>
+    <p class="petit">Les points jaunes de la carte sont les pièces. Il en faut trois en bateau.</p>
+    <div class="deux"><button type="button" id="feux">🎆 Feu d'artifice</button><button type="button" id="recommencer" class="clair">Recommencer</button></div>
+    <form method="dialog"><button autofocus>Jouer</button></form>
+  </dialog>
   <dialog id="info" aria-labelledby="info-nom">
     <h2 id="info-nom"></h2>
     <p>Dans une autre fenêtre Ubuntu, tape cette commande puis Entrée :</p>

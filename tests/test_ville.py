@@ -32,6 +32,9 @@ class Fichiers(unittest.TestCase):
                             for f in (SITE / "js" / "batiments").glob("*.js"))
         for s in serveur.lire_sites():
             self.assertIn(f'site: "{s["id"]}"', batiments)
+        interieurs = (SITE / "js" / "interieurs.js").read_text(encoding="utf-8")
+        for s in serveur.lire_sites():
+            self.assertIn(f'site: "{s["id"]}", nom:', interieurs)
         ports = [s["port"] for s in serveur.lire_sites()]
         self.assertEqual(len(ports), len(set(ports)))
 

@@ -96,6 +96,24 @@ const dessinDalles = (g, w, h) => {
 
 // ------------------------------------------------------------------ matières (les mêmes pour toute la ville)
 export const nuit = { value: 0 };           // 0 = jour, 1 = nuit
+export const neige = { value: 0 };          // 0 = rien, 1 = la ville est blanche
+
+// la neige se pose sur tout ce qui regarde vers le haut (moins sur les rues, qui restent sombres)
+export function enneiger(matiere, cle, avant = null) {
+  matiere.onBeforeCompile = (s) => {
+    s.uniforms.uNeige = neige; if (avant) avant(s);
+    s.vertexShader = "varying float vHaut;\n" + s.vertexShader.replace("#include <defaultnormal_vertex>", `#include <defaultnormal_vertex>
+      vec3 nHaut = objectNormal;
+      #ifdef USE_INSTANCING
+        nHaut = mat3(instanceMatrix) * nHaut;
+      #endif
+      vHaut = normalize(mat3(modelMatrix) * nHaut).y;`);
+    s.fragmentShader = "uniform float uNeige; varying float vHaut;\n" + s.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+      float clair = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.84, .89, .97), uNeige * smoothstep(.4, .85, vHaut) * mix(.2, .88, smoothstep(.13, .24, clair)));`);
+  };
+  matiere.customProgramCacheKey = () => "neige-" + cle; return matiere;
+}
 
 export function creerMatieres() {
   const L = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
@@ -108,12 +126,12 @@ export function creerMatieres() {
     enseigne: L(),                            // brille la nuit (lettres, lampes)
     eclaire: L(),                             // éclairé par des projecteurs la nuit (tribunes)
   };
-  for (const [nom, force] of [["enseigne", "1.15"], ["eclaire", ".5"]]) m[nom].onBeforeCompile = (s) => {
+  for (const nom of ["uni", "facade", "boutique", "tuiles", "dalles"]) enneiger(m[nom], nom);
+  for (const [nom, force] of [["enseigne", "1.15"], ["eclaire", ".5"]]) enneiger(m[nom], nom, (s) => {
     s.uniforms.uNuit = nuit;
     s.fragmentShader = "uniform float uNuit;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>",
       `#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor * uNuit * ${force};`);
-  };
-  m.eclaire.customProgramCacheKey = () => "eclaire";
+  });
   m.regler = (n) => { m.facade.emissiveIntensity = n * 0.95; m.boutique.emissiveIntensity = n * 0.9; };
   return m;
 }
@@ -268,7 +286,7 @@ export class Chantier {
   constructor(matieres) {
     this.matieres = matieres; this.tas = {}; this.repetes = {}; this.repere = new THREE.Matrix4();
     this.anime = []; this.cliquables = []; this.objets = [];
-    this.solides = []; this.ponts = [];          // pour la promenade à pied : les murs, et les pontons au-dessus de l'eau
+    this.montures = []; this.solides = []; this.ponts = [];          // pour la promenade à pied : les murs, et les pontons au-dessus de l'eau
   }
 
   // construit « dans » un repère décalé et tourné : pratique pour un bâtiment ou un quartier

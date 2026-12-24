@@ -18,5 +18,5 @@ export function banque(ch) {
   ch.forme("enseigne", new THREE.CylinderGeometry(2.6, 2.6, 0.6, 28).rotateX(Math.PI / 2), OR, 0, 23.4, 13.4); ch.texte("G", 2.6, 0.3, 0, 22.1, 13.9, NAVY, NAVY);
   for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) ch.pose("cypres", s * (33 + i * 8), 22 - i * 3, { y: 0.3 }); ch.pose("lampadaire", s * 12, 24, { y: 0.3 }); }
   ch.plat("dalles", 16, 34, 0, 0.36, 32, "#ece6d8");
-  ch.cliquables.push({ site: "banque", boite: [[-28, 0, -26], [28, 29, 15]], etiquette: [0, 32, -4], repere: ch.repere.clone() });
+  ch.cliquables.push({ site: "banque", boite: [[-28, 0, -26], [28, 29, 15]], etiquette: [0, 32, -4], porte: [0, 18], repere: ch.repere.clone() });
 }

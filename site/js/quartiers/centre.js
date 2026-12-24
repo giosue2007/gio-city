@@ -1,6 +1,6 @@
 // Le quartier du centre : la Grande Place, sa fontaine, Gio Hôtel et le stade du FC Gio.
 import * as THREE from "three";
-import { hasard, toile } from "../kit.js";
+import { enneiger, hasard, toile } from "../kit.js";
 import { boucle } from "../circulation.js";
 import { GRILLE, jardin, pate, rues, vie } from "../urbanisme.js";
 import { fontaine } from "../batiments/fontaine.js";
@@ -62,7 +62,7 @@ function solPlace() {
 function place(ch, temps) {
   ch.ilot(0, 0, 108, 108, { herbe: false });
   const g = new THREE.PlaneGeometry(100, 100); g.rotateX(-Math.PI / 2);
-  const sol = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: solPlace() })); sol.receiveShadow = true;
+  const sol = new THREE.Mesh(g, enneiger(new THREE.MeshLambertMaterial({ map: solPlace() }), "place")); sol.receiveShadow = true;
   ch.ajoute(sol, 0, 0.26, 0);
   fontaine(ch, temps); ch.solide(0, 0, 31, 31); ch.solide(0, 38, 51, 6);
 

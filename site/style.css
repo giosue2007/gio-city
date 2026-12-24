@@ -51,7 +51,32 @@ dialog p { margin: 0 0 10px; }
 dialog code { display: block; font: 700 18px ui-monospace, Consolas, monospace; background: #dcf0f5; padding: 10px 14px; border-radius: 10px; }
 dialog button { background: var(--mer); color: #fff; width: 100%; font-weight: 700; }
 
+/* entrer dans un bâtiment */
+#agir { position: fixed; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 104px); transform: translateX(-50%); min-height: 52px; padding: 12px 22px; border: 0; border-radius: 16px; font: inherit; font-size: 17px; font-weight: 800; white-space: nowrap; cursor: pointer;
+  background: #c93a25; color: #fff; box-shadow: 0 8px 24px rgba(10, 40, 55, .35); }
+#agir:hover { background: #a92d1b; } #agir[hidden] { display: none; }
+#lieu { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); margin: 0; padding: 8px 18px; border-radius: 12px; font-size: 17px; font-weight: 800; background: var(--papier); box-shadow: 0 6px 18px rgba(10, 40, 55, .28); white-space: nowrap; }
+#lieu:empty { display: none; }
+.dedans #portes, .dedans #vues { display: none; }
+#rideau { position: fixed; inset: 0; background: #0a2833; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 4; } #rideau.ferme { opacity: 1; }
+
+/* le jeu : compteur, neige, petite carte */
+#haut { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 6px; z-index: 1; }
+#haut button { font: inherit; color: var(--encre); border: 0; border-radius: 12px; min-height: 44px; padding: 8px 14px; background: rgba(255, 250, 240, .94); box-shadow: 0 4px 14px rgba(10, 40, 55, .25); cursor: pointer; white-space: nowrap; }
+#haut button:hover { background: var(--or); }
+#carte { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 190px; border: 3px solid var(--papier); border-radius: 14px; box-shadow: 0 4px 14px rgba(10, 40, 55, .3); cursor: pointer; z-index: 1; }
+.dedans #carte { display: none; } .conduit #carte { display: block; cursor: default; }
+#vitesse { display: none; position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); margin: 0; padding: 8px 18px; border-radius: 12px; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--papier); box-shadow: 0 4px 14px rgba(10, 40, 55, .28); white-space: nowrap; }
+.conduit #vitesse { display: block; }
+#toast { position: fixed; left: 50%; top: 74px; transform: translate(-50%, -12px); margin: 0; padding: 12px 22px; border-radius: 14px; font-size: 18px; font-weight: 800; background: var(--or); color: var(--encre); box-shadow: 0 8px 24px rgba(10, 40, 55, .35); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; max-width: calc(100% - 24px); width: max-content; text-align: center; z-index: 3; }
+#toast.vu { opacity: 1; transform: translate(-50%, 0); }
+#liste { list-style: none; margin: 0 0 10px; padding: 0; } #liste li { padding: 7px 0; border-bottom: 1px solid #e8dcc4; font-weight: 600; } #liste .ok { color: #2f6b45; }
+.petit { font-size: 14px; } .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+#missions .deux button { background: #dcf0f5; color: var(--encre); font-size: 14px; padding: 10px 8px; }
+
 @media (max-width: 620px) {
+  #carte { width: 128px; } #haut { flex-direction: column; align-items: flex-start; } #haut button { padding: 8px 11px; font-size: 14px; } #vitesse { font-size: 16px; padding: 8px 12px; top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 140px); } #toast { top: 118px; font-size: 16px; } #lieu { top: 112px; font-size: 15px; }
+  #agir { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px); font-size: 16px; } .a-pied #agir { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 146px); }
   .barre button { padding: 8px 9px; font-size: 14px; }
   #pave { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px); }
   .aide { display: none; }

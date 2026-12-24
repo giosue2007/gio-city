@@ -8,6 +8,11 @@ Une ville en 3D dans le navigateur, faite avec Three.js. Projet de démonstratio
 - **La plage** : les parasols, la jetée et la grande roue
 
 Un clic sur l'hôtel, le stade ou la banque ouvre son site.
+Le bouton rouge « Entrer » ouvre l'intérieur en 3D (`site/js/interieurs.js`) : le hall et la suite de l'hôtel,
+la banque et son coffre, la pelouse du stade. On peut aussi monter dans la grande roue et sur le manège.
+
+Et aussi : une voiture et un bateau à conduire (`conduite.js`), 30 pièces, 8 missions et une petite carte (`jeu.js`),
+la neige, le sapin et les feux d'artifice (`hiver.js`).
 
 ## Lancer
 

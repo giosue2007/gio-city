@@ -27,10 +27,11 @@ const HABITS = ["#d9534a", "#2f7f95", "#f0b440", "#ffffff", "#3f8f5a", "#5a4b81"
 const PEAUX = ["#f1c7a5", "#d9a77f", "#a8714b", "#7a4b2c"];
 
 export class Circulation {
-  constructor(scene, matieres) { this.scene = scene; this.matieres = matieres; this.autos = []; this.gens = []; this.navires = []; }
+  constructor(scene, matieres) { this.scene = scene; this.matieres = matieres; this.autos = []; this.gens = []; this.navires = []; this.obstacles = []; }
   voitures(chemin, nombre, vitesse) {
     const r = hasard(Math.round(chemin.total) * 7 + nombre);       // une file : personne ne double, donc aucun accident
-    for (let i = 0; i < nombre; i++) this.autos.push({ chemin, s: (i + r.entre(0, 0.45)) / nombre * chemin.total, v: vitesse, teinte: r.choix(COULEURS) });
+    const file = Array.from({ length: nombre }, (_, i) => ({ chemin, s: (i + r.entre(0, 0.45)) / nombre * chemin.total, v: vitesse, teinte: r.choix(COULEURS), x: 0, z: 0 }));
+    file.forEach((e, i) => { e.devant = file[(i + 1) % nombre]; }); this.autos.push(...file);
   }
   bateaux(chemin, nombre, vitesse) { for (let i = 0; i < nombre; i++) this.navires.push({ chemin, s: i / nombre * chemin.total, v: vitesse, teinte: ["#ffffff", "#ffd9b0", "#cfeef4", "#ffb8a8"][i % 4] }); }
   passants(chemin, nombre, y = 0.2) {
@@ -64,11 +65,16 @@ export class Circulation {
     this.trier(oeil);
     const p = { x: 0, z: 0, angle: 0 }, o = this.o ||= new THREE.Object3D();
     this.autos.forEach((e, i) => {
-      e.s += e.v * dt; e.chemin.a(e.s, p); o.position.set(p.x, 0.05, p.z); o.rotation.set(0, p.angle, 0); o.scale.setScalar(1);
+      // on s'arrête derrière la voiture de devant, et derrière la tienne
+      e.chemin.a(e.s, p); const ecart = ((e.devant.s - e.s) % e.chemin.total + e.chemin.total) % e.chemin.total, sx = Math.sin(p.angle), cz = Math.cos(p.angle);
+      const bloque = ecart < 6.5 || this.obstacles.some((b) => { const dx = b.x - p.x, dz = b.z - p.z, av = dx * sx + dz * cz; return av > 0 && av < 9 && Math.abs(dx * cz - dz * sx) < 2.6; });
+      e.allure = (e.allure ?? 1) + ((bloque ? 0 : 1) - (e.allure ?? 1)) * Math.min(1, dt * (bloque ? 9 : 2)); if (bloque && e.allure < 0.08) e.allure = 0;
+      e.s += e.v * e.allure * dt; e.chemin.a(e.s, p); e.x = p.x; e.z = p.z; o.position.set(p.x, 0.05, p.z); o.rotation.set(0, p.angle, 0); o.scale.setScalar(1);
       o.updateMatrix(); this.mAutos.setMatrixAt(i, o.matrix);
     });
     (this.proches || this.gens).forEach((e, i) => {
       e.chemin.a(e.s, p);
+      for (const b of this.obstacles) { const dx = p.x - b.x, dz = p.z - b.z, l = Math.hypot(dx, dz); if (l < 4 && l > 0) { p.x += dx / l * (4 - l); p.z += dz / l * (4 - l); } }      // les gens s'écartent
       o.position.set(p.x, e.y + Math.abs(Math.sin(e.pas)) * 0.07, p.z); o.rotation.set(0, p.angle + (e.v < 0 ? Math.PI : 0), Math.sin(e.pas) * 0.05); o.scale.setScalar(e.h);
       o.updateMatrix(); this.mCorps.setMatrixAt(i, o.matrix); this.mTetes.setMatrixAt(i, o.matrix);
     });

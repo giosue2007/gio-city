@@ -51,5 +51,5 @@ export function hotel(ch) {
   ch.forme("uni", balayage(19.2, 6.2, 5.2, [[0, 0.44], [-0.1, 0.44]], { fond: true }), "#38c0d4", 0, 0, -42);
   for (let i = 0; i < 8; i++) ch.pose("parasol", -24.5 + i * 7, i % 2 ? -53 : -31.5, { y: 0.4, teinte: i % 2 ? "#ffd9c9" : "#cfeef4" });
 
-  ch.cliquables.push({ site: "hotel", boite: [[-39, 0, -20], [39, 46, 32]], etiquette: [0, haut + 17, -4], repere: ch.repere.clone() });
+  ch.cliquables.push({ site: "hotel", boite: [[-39, 0, -20], [39, 46, 32]], etiquette: [0, haut + 17, -4], porte: [0, 17], repere: ch.repere.clone() });
 }

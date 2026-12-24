@@ -21,6 +21,7 @@ export function manege(ch, temps) {
     }
     m.cylindre("enseigne", 0.1, 0.6, 2, 0, 9.8, 0, "#f4b942", 10);
   });
+  ch.montures.push({ nom: "🎠 Monter sur le manège", repere: ch.repere.clone(), rayon: 17, place: () => { const a = temps.value * 0.5, y = 4.4 + Math.sin(temps.value * 2.2) * 0.1; return { p: [Math.sin(a) * 7.6, y, Math.cos(a) * 7.6], a: a - Math.PI / 2 }; } });
   ch.ajoute(g, 0, 0.9, 0); const base = g.rotation.y; ch.anime.push(() => { g.rotation.y = base + temps.value * 0.5; });
 }
 
@@ -36,6 +37,9 @@ export function grandeRoue(ch, temps) {
       for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; m.forme("enseigne", new THREE.BoxGeometry(0.4, 0.4, 0.3), i % 2 ? "#ffd67a" : "#ff8a70", Math.sin(a) * (R + 0.5), Math.cos(a) * (R + 0.5), z); }
     }
   });
+  // monter dedans : on prend la cabine qui passe en bas
+  ch.montures.push({ nom: "🎡 Monter dans la grande roue", repere: ch.repere.clone(), rayon: 24, place: (depuis) => {
+    const pas = Math.PI * 2 / N, n = Math.round((Math.PI - depuis * 0.09) / pas), a = n * pas + temps.value * 0.09; return { p: [Math.sin(a) * R, H + Math.cos(a) * R - 1, 0] }; } });
   ch.ajoute(roue, 0, H, 0);
   const cabine = modele([[new THREE.CylinderGeometry(1.35, 1.1, 1.5, 10), "#ffffff", 0, -2.2, 0], [new THREE.CylinderGeometry(1.2, 1.2, 0.9, 10), "#39505e", 0, -1.2, 0], [new THREE.ConeGeometry(1.6, 0.8, 10), "#ffffff", 0, -0.4, 0]]);
   const cab = new THREE.InstancedMesh(cabine, ch.matieres.uni, N), c = new THREE.Color(), o = new THREE.Object3D();

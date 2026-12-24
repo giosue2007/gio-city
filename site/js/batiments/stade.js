@@ -77,5 +77,5 @@ export function stade(ch) {
   ch.texte("FC GIO", 6, 0.9, 0, 21.4, HZ - 1.5, OR, "#a8691c");
   ch.boite("uni", 27, 0.6, 1.4, 0, 20.9, HZ - 1.5, NUIT);
 
-  ch.cliquables.push({ site: "stade", boite: [[-65, 0, -51], [62, 24, 51]], etiquette: [0, 41, 0], repere: ch.repere.clone() });
+  ch.cliquables.push({ site: "stade", boite: [[-65, 0, -51], [62, 24, 51]], etiquette: [0, 41, 0], porte: [-66, 0], repere: ch.repere.clone() });
 }
