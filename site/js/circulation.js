@@ -1,0 +1,63 @@
+// Les voitures et les gens : ils suivent des boucles (rectangles arrondis).
+// Un quartier ajoute ses boucles, rien d'autre à écrire.
+import * as THREE from "three";
+import { hasard, modele, MODELE_VOITURE } from "./kit.js";
+
+// un chemin fermé : donne la position et la direction à la distance s
+export function boucle(cx, cz, demiX, demiZ, rayon, sens = 1) {
+  const a = demiX - rayon, b = demiZ - rayon, q = rayon * Math.PI / 2;
+  const L = [2 * b, q, 2 * a, q, 2 * b, q, 2 * a, q], total = L.reduce((x, y) => x + y, 0);
+  const coins = [[a, b, 0], [-a, b, Math.PI / 2], [-a, -b, Math.PI], [a, -b, 1.5 * Math.PI]];
+  const droites = [[demiX, -b, 0, 1], [a, demiZ, -1, 0], [-demiX, b, 0, -1], [-a, -demiZ, 1, 0]];
+  return {
+    total,
+    a(s, p) {
+      s = ((sens * s) % total + total) % total;
+      let i = 0; while (s > L[i] && i < 7) { s -= L[i]; i++; }
+      let dx, dz;
+      if (i % 2 === 0) { const d = droites[i / 2]; p.x = d[0] + d[2] * s; p.z = d[1] + d[3] * s; dx = d[2]; dz = d[3]; }
+      else { const c = coins[(i - 1) / 2], t = c[2] + s / rayon; p.x = c[0] + Math.cos(t) * rayon; p.z = c[1] + Math.sin(t) * rayon; dx = -Math.sin(t); dz = Math.cos(t); }
+      p.x += cx; p.z += cz; p.angle = Math.atan2(dx * sens, dz * sens);
+    },
+  };
+}
+
+const COULEURS = ["#e8503a", "#f4b942", "#1f8aa5", "#ffffff", "#2f4858", "#79b791", "#f0e6d2", "#8c5fa8"];
+const HABITS = ["#d9534a", "#2f7f95", "#f0b440", "#ffffff", "#3f8f5a", "#5a4b81", "#e58a9b", "#38424f"];
+const PEAUX = ["#f1c7a5", "#d9a77f", "#a8714b", "#7a4b2c"];
+
+export class Circulation {
+  constructor(scene, matieres) { this.scene = scene; this.matieres = matieres; this.autos = []; this.gens = []; }
+  voitures(chemin, nombre, vitesse) {
+    const r = hasard(Math.round(chemin.total) * 7 + nombre);       // une file : personne ne double, donc aucun accident
+    for (let i = 0; i < nombre; i++) this.autos.push({ chemin, s: (i + r.entre(0, 0.45)) / nombre * chemin.total, v: vitesse, teinte: r.choix(COULEURS) });
+  }
+  passants(chemin, nombre) {
+    const r = hasard(Math.round(chemin.total * 13) + nombre);
+    for (let i = 0; i < nombre; i++) this.gens.push({ chemin, s: r() * chemin.total, v: r.entre(0.9, 1.6) * (r() < 0.5 ? 1 : -1), pas: r() * 6, teinte: r.choix(HABITS), peau: r.choix(PEAUX), h: r.entre(0.88, 1.1) });
+  }
+  finir() {
+    const m = (geo, liste, cle) => {
+      const mesh = new THREE.InstancedMesh(geo, this.matieres.uni, Math.max(1, liste.length)), c = new THREE.Color();
+      mesh.count = liste.length; mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      liste.forEach((e, i) => mesh.setColorAt(i, c.set(e[cle]))); this.scene.add(mesh); return mesh;
+    };
+    this.mAutos = m(MODELE_VOITURE(), this.autos, "teinte");
+    this.mCorps = m(modele([[new THREE.CapsuleGeometry(0.25, 0.6, 2, 7), "#ffffff", 0, 1.1, 0], [new THREE.CylinderGeometry(0.2, 0.15, 0.75, 6), "#59616b", 0, 0.4, 0]]), this.gens, "teinte");
+    this.mTetes = m(modele([[new THREE.SphereGeometry(0.2, 8, 6), "#ffffff", 0, 1.86, 0]]), this.gens, "peau");
+    this.avance(0);
+  }
+  avance(dt) {
+    const p = { x: 0, z: 0, angle: 0 }, o = this.o ||= new THREE.Object3D();
+    this.autos.forEach((e, i) => {
+      e.s += e.v * dt; e.chemin.a(e.s, p); o.position.set(p.x, 0.05, p.z); o.rotation.set(0, p.angle, 0); o.scale.setScalar(1);
+      o.updateMatrix(); this.mAutos.setMatrixAt(i, o.matrix);
+    });
+    this.gens.forEach((e, i) => {
+      e.s += e.v * dt; e.pas += Math.abs(e.v) * dt * 5; e.chemin.a(e.s, p);
+      o.position.set(p.x, 0.2 + Math.abs(Math.sin(e.pas)) * 0.07, p.z); o.rotation.set(0, p.angle + (e.v < 0 ? Math.PI : 0), Math.sin(e.pas) * 0.05); o.scale.setScalar(e.h);
+      o.updateMatrix(); this.mCorps.setMatrixAt(i, o.matrix); this.mTetes.setMatrixAt(i, o.matrix);
+    });
+    for (const m of [this.mAutos, this.mCorps, this.mTetes]) m.instanceMatrix.needsUpdate = true;
+  }
+}

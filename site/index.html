@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gio City</title>
+  <meta name="description" content="Gio City, une ville 3D : la Grande Place, sa fontaine, Gio Hôtel et le stade du FC Gio.">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header><h1 class="cache">Gio City</h1></header>
+  <canvas id="ville" aria-label="La ville en 3D. Les flèches du clavier déplacent la vue. Les liens Gio Hôtel et FC Gio ouvrent leurs sites."></canvas>
+  <div id="chargement" role="status"><b>Gio City</b><span>La ville se construit…</span></div>
+  <div id="portes"></div>
+  <nav class="barre" aria-label="Se déplacer dans la ville">
+    <button type="button" data-vue="place">La place</button>
+    <button type="button" data-vue="hotel">L'hôtel</button>
+    <button type="button" data-vue="stade">Le stade</button>
+    <button type="button" data-vue="ville"><span class="long">Toute la </span>ville</button>
+    <button type="button" id="nuit" aria-pressed="false">🌙 Nuit</button>
+  </nav>
+  <p class="aide">Glisse pour tourner · molette pour zoomer · clic droit ou flèches pour avancer</p>
+  <p id="mesure"></p>
+  <dialog id="info" aria-labelledby="info-nom">
+    <h2 id="info-nom"></h2>
+    <p>Dans une autre fenêtre Ubuntu, tape cette commande puis Entrée :</p>
+    <p><code id="info-commande"></code></p>
+    <p>Attends quelques secondes, puis clique encore sur le bâtiment.</p>
+    <form method="dialog"><button autofocus>D'accord</button></form>
+  </dialog>
+</body>
+</html>

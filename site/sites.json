@@ -1,0 +1,18 @@
+[
+  {
+    "id": "hotel",
+    "nom": "Gio Hôtel",
+    "phrase": "Chambres, spa et vue sur la baie",
+    "port": 8002,
+    "commande": "giohotel",
+    "dossier": "~/giohotel"
+  },
+  {
+    "id": "stade",
+    "nom": "FC Gio",
+    "phrase": "Billets, équipe et matchs en direct",
+    "port": 8003,
+    "commande": "fcgio",
+    "dossier": "~/fcgio"
+  }
+]
