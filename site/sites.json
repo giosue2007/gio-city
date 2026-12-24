@@ -14,5 +14,22 @@
     "port": 8003,
     "commande": "fcgio",
     "dossier": "~/fcgio"
+  },
+  {
+    "id": "lunea",
+    "nom": "Lunéa",
+    "phrase": "Soins et cosmétiques, Femme et Homme",
+    "port": 8005,
+    "commande": "giocity",
+    "dossier": "~/lunea",
+    "statique": true
+  },
+  {
+    "id": "banque",
+    "nom": "Gio Bank",
+    "phrase": "Comptes, cartes et cagnottes (argent fictif)",
+    "port": 8001,
+    "commande": "giobank",
+    "dossier": "~/giobank"
   }
 ]

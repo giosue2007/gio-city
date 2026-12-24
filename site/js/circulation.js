@@ -1,7 +1,7 @@
 // Les voitures et les gens : ils suivent des boucles (rectangles arrondis).
 // Un quartier ajoute ses boucles, rien d'autre à écrire.
 import * as THREE from "three";
-import { hasard, modele, MODELE_VOITURE } from "./kit.js";
+import { hasard, modele, MODELE_VOITURE, coque } from "./kit.js";
 
 // un chemin fermé : donne la position et la direction à la distance s
 export function boucle(cx, cz, demiX, demiZ, rayon, sens = 1) {
@@ -27,14 +27,15 @@ const HABITS = ["#d9534a", "#2f7f95", "#f0b440", "#ffffff", "#3f8f5a", "#5a4b81"
 const PEAUX = ["#f1c7a5", "#d9a77f", "#a8714b", "#7a4b2c"];
 
 export class Circulation {
-  constructor(scene, matieres) { this.scene = scene; this.matieres = matieres; this.autos = []; this.gens = []; }
+  constructor(scene, matieres) { this.scene = scene; this.matieres = matieres; this.autos = []; this.gens = []; this.navires = []; }
   voitures(chemin, nombre, vitesse) {
     const r = hasard(Math.round(chemin.total) * 7 + nombre);       // une file : personne ne double, donc aucun accident
     for (let i = 0; i < nombre; i++) this.autos.push({ chemin, s: (i + r.entre(0, 0.45)) / nombre * chemin.total, v: vitesse, teinte: r.choix(COULEURS) });
   }
-  passants(chemin, nombre) {
+  bateaux(chemin, nombre, vitesse) { for (let i = 0; i < nombre; i++) this.navires.push({ chemin, s: i / nombre * chemin.total, v: vitesse, teinte: ["#ffffff", "#ffd9b0", "#cfeef4", "#ffb8a8"][i % 4] }); }
+  passants(chemin, nombre, y = 0.2) {
     const r = hasard(Math.round(chemin.total * 13) + nombre);
-    for (let i = 0; i < nombre; i++) this.gens.push({ chemin, s: r() * chemin.total, v: r.entre(0.9, 1.6) * (r() < 0.5 ? 1 : -1), pas: r() * 6, teinte: r.choix(HABITS), peau: r.choix(PEAUX), h: r.entre(0.88, 1.1) });
+    for (let i = 0; i < nombre; i++) this.gens.push({ y, chemin, s: r() * chemin.total, v: r.entre(0.9, 1.6) * (r() < 0.5 ? 1 : -1), pas: r() * 6, teinte: r.choix(HABITS), peau: r.choix(PEAUX), h: r.entre(0.88, 1.1) });
   }
   finir() {
     const m = (geo, liste, cle) => {
@@ -43,21 +44,39 @@ export class Circulation {
       liste.forEach((e, i) => mesh.setColorAt(i, c.set(e[cle]))); this.scene.add(mesh); return mesh;
     };
     this.mAutos = m(MODELE_VOITURE(), this.autos, "teinte");
-    this.mCorps = m(modele([[new THREE.CapsuleGeometry(0.25, 0.6, 2, 7), "#ffffff", 0, 1.1, 0], [new THREE.CylinderGeometry(0.2, 0.15, 0.75, 6), "#59616b", 0, 0.4, 0]]), this.gens, "teinte");
-    this.mTetes = m(modele([[new THREE.SphereGeometry(0.2, 8, 6), "#ffffff", 0, 1.86, 0]]), this.gens, "peau");
+    this.mCorps = m(modele([[new THREE.CapsuleGeometry(0.25, 0.6, 1, 6), "#ffffff", 0, 1.1, 0], [new THREE.CylinderGeometry(0.2, 0.15, 0.75, 5, 1, true), "#59616b", 0, 0.4, 0]]), this.gens, "teinte");
+    this.mTetes = m(modele([[new THREE.SphereGeometry(0.2, 7, 5), "#ffffff", 0, 1.86, 0]]), this.gens, "peau");
+    const voile = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(-5, 0), new THREE.Vector2(0, 11)]), foc = new THREE.Shape([new THREE.Vector2(0.3, 0), new THREE.Vector2(4.2, 0), new THREE.Vector2(0.3, 9.5)]);
+    const toile2 = (f) => new THREE.ExtrudeGeometry(f, { depth: 0.08, bevelEnabled: false }).rotateY(-Math.PI / 2);
+    this.mNavires = m(modele([[coque(3, 10, 1.5), "#ffffff", 0, 0, 0], [new THREE.CylinderGeometry(0.09, 0.13, 13, 6), "#8a6a45", 0, 7.8, 0.6], [toile2(voile), "#ffffff", 0, 2.4, 0.5, 0, 0.25], [toile2(foc), "#ffffff", 0, 2.2, 0.7, 0, 0.15]]), this.navires, "teinte");
     this.avance(0);
   }
-  avance(dt) {
+  // on ne dessine que les gens assez proches pour être vus (moins de 380 m)
+  trier(oeil) {
+    if (!oeil || (this.dernier && this.dernier.distanceTo(oeil) < 25 && this.horloge < 40)) { this.horloge = (this.horloge || 0) + 1; return; }
+    this.dernier = oeil.clone(); this.horloge = 0; const c = new THREE.Color(), p = { x: 0, z: 0 };
+    this.proches = this.gens.filter((e) => { e.chemin.a(e.s, p); return Math.hypot(p.x - oeil.x, oeil.y, p.z - oeil.z) < 380; });
+    this.proches.forEach((e, i) => { this.mCorps.setColorAt(i, c.set(e.teinte)); this.mTetes.setColorAt(i, c.set(e.peau)); });
+    for (const m of [this.mCorps, this.mTetes]) { m.count = this.proches.length; m.visible = m.count > 0; m.instanceColor.needsUpdate = true; }
+  }
+  avance(dt, oeil) {
+    for (const e of this.gens) { e.s += e.v * dt; e.pas += Math.abs(e.v) * dt * 5; }
+    this.trier(oeil);
     const p = { x: 0, z: 0, angle: 0 }, o = this.o ||= new THREE.Object3D();
     this.autos.forEach((e, i) => {
       e.s += e.v * dt; e.chemin.a(e.s, p); o.position.set(p.x, 0.05, p.z); o.rotation.set(0, p.angle, 0); o.scale.setScalar(1);
       o.updateMatrix(); this.mAutos.setMatrixAt(i, o.matrix);
     });
-    this.gens.forEach((e, i) => {
-      e.s += e.v * dt; e.pas += Math.abs(e.v) * dt * 5; e.chemin.a(e.s, p);
-      o.position.set(p.x, 0.2 + Math.abs(Math.sin(e.pas)) * 0.07, p.z); o.rotation.set(0, p.angle + (e.v < 0 ? Math.PI : 0), Math.sin(e.pas) * 0.05); o.scale.setScalar(e.h);
+    (this.proches || this.gens).forEach((e, i) => {
+      e.chemin.a(e.s, p);
+      o.position.set(p.x, e.y + Math.abs(Math.sin(e.pas)) * 0.07, p.z); o.rotation.set(0, p.angle + (e.v < 0 ? Math.PI : 0), Math.sin(e.pas) * 0.05); o.scale.setScalar(e.h);
       o.updateMatrix(); this.mCorps.setMatrixAt(i, o.matrix); this.mTetes.setMatrixAt(i, o.matrix);
     });
-    for (const m of [this.mAutos, this.mCorps, this.mTetes]) m.instanceMatrix.needsUpdate = true;
+    this.temps = (this.temps || 0) + dt;
+    this.navires.forEach((e, i) => {
+      e.s += e.v * dt; e.chemin.a(e.s, p); o.position.set(p.x, -1.5 + Math.sin(this.temps + i) * 0.15, p.z); o.rotation.set(Math.sin(this.temps * 0.8 + i) * 0.03, p.angle, 0.08 + Math.sin(this.temps * 0.6 + i * 2) * 0.04); o.scale.setScalar(1.25);
+      o.updateMatrix(); this.mNavires.setMatrixAt(i, o.matrix);
+    });
+    for (const m of [this.mAutos, this.mCorps, this.mTetes, this.mNavires]) m.instanceMatrix.needsUpdate = true;
   }
 }

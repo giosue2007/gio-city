@@ -24,6 +24,7 @@ function pelouse() {
 
 export function stade(ch) {
   const HX = 61, HZ = 49, R = 27;
+  ch.solide(0, 0, 128, 101);
   // la façade : socle, lames blanches, bandeau doré
   ch.forme("uni", balayage(HX, HZ, R, [[0, 0.2, "#163a80"], [0, 5, "#163a80"], [1.2, 5.6, OR], [1.2, 6.3, OR], [0.2, 6.6, NUIT], [1.6, 17, NUIT], [1.6, 17.8, OR], [0.4, 18, OR]], { coin: 10 }));
   // le toit blanc, puis son dessous

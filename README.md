@@ -1,8 +1,13 @@
 # Gio City
 
-Une ville en 3D dans le navigateur, faite avec Three.js. Au milieu, la Grande Place, sa fontaine
-et les lettres GIO CITY. Autour, des rues, des maisons, **Gio Hôtel** et le **stade du FC Gio** :
-un clic sur le bâtiment ouvre son site. Projet de démonstration de Giosue.
+Une ville en 3D dans le navigateur, faite avec Three.js. Projet de démonstration de Giosue.
+
+- **La Grande Place** : la fontaine, les lettres GIO CITY, **Gio Hôtel** et le **stade du FC Gio**
+- **Les boutiques** : **Lunéa**, **Gio Bank**, le marché et son manège
+- **Le port** : les voiliers, le grand bateau et le phare
+- **La plage** : les parasols, la jetée et la grande roue
+
+Un clic sur l'hôtel, le stade, Lunéa ou la banque ouvre son site.
 
 ## Lancer
 
@@ -10,13 +15,14 @@ un clic sur le bâtiment ouvre son site. Projet de démonstration de Giosue.
 giocity
 ```
 
-La ville s'ouvre sur http://127.0.0.1:8004. La commande allume aussi Gio Hôtel (8002) et
-FC Gio (8003) s'ils sont installés. `Ctrl + C` arrête la ville et les sites qu'elle a allumés.
+La ville s'ouvre sur http://127.0.0.1:8004. La commande allume aussi Gio Bank (8001),
+Gio Hôtel (8002), FC Gio (8003) et Lunéa (8005) s'ils sont installés. `Ctrl + C` arrête la ville et les sites qu'elle a allumés.
 
 ## Se déplacer
 
 Glisser pour tourner, molette pour zoomer, clic droit ou flèches pour avancer. Au téléphone :
 un doigt pour tourner, deux doigts pour zoomer et avancer. Le bouton Nuit allume la ville.
+Le bouton Marcher te pose dans la rue : flèches ou Z Q S D pour marcher, Maj pour courir, Échap pour sortir.
 
 ## Où est quoi
 
@@ -26,7 +32,11 @@ un doigt pour tourner, deux doigts pour zoomer et avancer. Le bouton Nuit allume
 | `site/sites.json` | la liste des sites : nom, port, commande |
 | `site/js/main.js` | la scène, la lumière, la caméra, les clics |
 | `site/js/kit.js` | la boîte à outils : maisons, arbres, lettres, trottoirs |
-| `site/js/circulation.js` | les voitures et les passants |
+| `site/js/urbanisme.js` | les rues, les pâtés de maisons, les jardins |
+| `site/js/terrain.js` | la côte, le sable et la mer |
+| `site/js/ciel.js` | les nuages, les montgolfières, les mouettes |
+| `site/js/promenade.js` | la marche à pied |
+| `site/js/circulation.js` | les voitures, les bateaux et les passants |
 | `site/js/quartiers/` | un fichier par quartier |
 | `site/js/batiments/` | la fontaine, l'hôtel, le stade |
 
@@ -35,10 +45,10 @@ un doigt pour tourner, deux doigts pour zoomer et avancer. Le bouton Nuit allume
 La ville est un quadrillage de cases de 400 mètres. Le centre est la case `[0, 0]`.
 
 1. Crée un fichier dans `site/js/quartiers/`, par exemple `port.js`, avec un `id`, un `nom`,
-   une `case` (par exemple `[1, 0]` : à l'est du centre) et une fonction `construire(ch, ville)`.
+   une `case` libre (par exemple `[1, 1]`), des `vues` (les boutons) et une fonction `construire(ch, ville)`.
 2. Ajoute-le dans la liste de `site/js/quartiers/index.js`.
 
-L'île, les ombres et les limites de la caméra s'agrandissent toutes seules.
+La côte, les ombres et les limites de la caméra s'agrandissent toutes seules.
 Pour un nouveau site : une entrée dans `site/sites.json`, et un bâtiment avec
 `ch.cliquables.push({ site: "son-id", ... })`.
 

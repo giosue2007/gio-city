@@ -2,21 +2,22 @@
 import * as THREE from "three";
 import { hasard, toile } from "../kit.js";
 import { boucle } from "../circulation.js";
+import { GRILLE, jardin, pate, rues, vie } from "../urbanisme.js";
 import { fontaine } from "../batiments/fontaine.js";
 import { hotel } from "../batiments/hotel.js";
 import { stade } from "../batiments/stade.js";
 
-// les rues passent à x = ±60 et z = ±60, jusqu'au bord de la case (±200)
-export const RUE = 60, LARGE = 12, BORD = 200;
-const MURS = ["#f6e3bd", "#f2c9a0", "#eeb79a", "#f7efdd", "#cfe0d8", "#f1d38e", "#e9c4b4", "#d8e4ea"];
-const STORES = ["#d5553f", "#1f7f95", "#e2a531", "#3f8f5a", "#8c4a5e"];
-const TUILES = ["#c8683f", "#bd5c3a", "#d27a4c"];
 
 export const centre = {
   id: "centre", nom: "La Grande Place", case: [0, 0],
+  vues: [
+    { nom: "La place", oeil: [0, 47, 178], cible: [0, 8, -8] },
+    { nom: "L'hôtel", oeil: [44, 32, 8], cible: [0, 17, -125] },
+    { nom: "Le stade", oeil: [22, 58, 118], cible: [128, 6, 0] },
+  ],
 
   construire(ch, ville) {
-    rues(ch, (dx, dz) => ville.voisin(this, dx, dz));
+    rues(ch, (dx, dz) => ville.voisin(this, dx, dz), GRILLE, GRILLE);
     place(ch, ville.temps);
 
     ch.ilot(0, -131, 108, 130, { bord: 4 });
@@ -35,40 +36,11 @@ export const centre = {
 
     // la vie : deux files de voitures autour de la place, et des gens sur les trottoirs
     const v = ville.circulation, [ox, oz] = ville.origine(this);
-    v.voitures(boucle(ox, oz, RUE + 3, RUE + 3, 11, -1), 13, 9);
-    v.voitures(boucle(ox, oz, RUE - 3, RUE - 3, 7, 1), 11, 8);
+    vie(ville, this, { pates: [[-131, -131, 130, 130], [131, -131, 130, 130], [131, 131, 130, 130], [-131, 131, 130, 130], [-131, 0, 130, 108], [0, 131, 108, 130]] });
     v.passants(boucle(ox, oz, 51.5, 51.5, 8), 34);
     v.passants(boucle(ox, oz, 24, 24, 23.9), 26);
-    for (const [x, z, w, d] of [[-131, -131, 65, 65], [131, -131, 65, 65], [131, 131, 65, 65], [-131, 131, 65, 65], [-131, 0, 65, 54], [0, 131, 54, 65]])
-      v.passants(boucle(ox + x, oz + z, w - 2.2, d - 2.2, 5), 14);
   },
 };
-
-function rues(ch, voisin) {
-  ch.plat("uni", BORD * 2, BORD * 2, 0, 0, 0, "#5d666e");
-  for (const a of [-RUE, RUE]) {
-    for (let s = -BORD + 4; s < BORD; s += 8) {
-      if (Math.abs(Math.abs(s) - RUE) < 14) continue;           // pas de lignes dans les carrefours
-      ch.plat("uni", 0.25, 3.6, a, 0.05, s, "#f3efe4"); ch.plat("uni", 3.6, 0.25, s, 0.05, a, "#f3efe4");
-    }
-    for (const b of [-RUE, RUE]) for (const s of [-1, 1]) for (let k = -4; k <= 4; k++) {   // passages piétons
-      ch.plat("uni", 0.62, 3.4, a + k * 1.25, 0.05, b + s * 10, "#f7f4ec"); ch.plat("uni", 3.4, 0.62, a + s * 10, 0.05, b + k * 1.25, "#f7f4ec");
-    }
-    // une barrière au bout de la rue, sauf s'il y a déjà un quartier de l'autre côté
-    for (const s of [-1, 1]) for (const [x, z, ry, suite] of [[a, s * (BORD - 4), s > 0 ? Math.PI : 0, voisin(0, s)], [s * (BORD - 4), a, -s * Math.PI / 2, voisin(s, 0)]]) if (!suite) ch.dans(x, z, ry, () => {
-      for (const k of [-3.6, 3.6]) ch.boite("uni", 0.3, 2.4, 0.3, k, 0, 0, "#33424a");
-      for (let k = 0; k < 8; k++) ch.boite("uni", 1.25, 0.8, 0.2, -4.375 + k * 1.25, 1.1, 0, k % 2 ? "#ffffff" : "#e8503a");
-      ch.boite("uni", 9.4, 1.9, 0.18, 0, 2.3, -0.06, "#0f6a87"); ch.texte("BIENTÔT", 0.95, 0.12, 0, 2.7, 0.1, "#ffffff", "#ffffff");
-    });
-  }
-  // lampadaires le long des trottoirs
-  for (let s = -188; s <= 188; s += 25) {
-    if (Math.abs(Math.abs(s) - RUE) < 9) continue;
-    for (const a of [-RUE, RUE]) for (const c of [-1, 1]) {
-      ch.pose("lampadaire", a + c * 7.4, s); ch.pose("lampadaire", s, a + c * 7.4);
-    }
-  }
-}
 
 // le sol de la place : une rose des vents en pavés
 function solPlace() {
@@ -92,7 +64,7 @@ function place(ch, temps) {
   const g = new THREE.PlaneGeometry(100, 100); g.rotateX(-Math.PI / 2);
   const sol = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: solPlace() })); sol.receiveShadow = true;
   ch.ajoute(sol, 0, 0.26, 0);
-  fontaine(ch, temps);
+  fontaine(ch, temps); ch.solide(0, 0, 31, 31); ch.solide(0, 38, 51, 6);
 
   // GIO CITY
   ch.dans(0, 0, 0, () => {
@@ -111,48 +83,6 @@ function place(ch, temps) {
     for (const x of [-15, 15]) ch.pose("lampadaire", x, 30);
   });
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) ch.pose("palmier", s * 47.5, -28 + i * 14, { ry: i * 2.1 + s, taille: 0.95 });
-}
-
-// une rangée de maisons tout autour, une cour d'arbres au milieu
-function pate(ch, x, z, w, d, mini, maxi, graine) {
-  const r = hasard(graine * 101 + 7), P = 13, RECUL = 4.6;
-  ch.ilot(x, z, w, d, { bord: RECUL + 1 });
-  ch.dans(x, z, 0, () => {
-    for (let c = 0; c < 4; c++) {
-      const long = (c % 2 ? d : w) / 2 - RECUL, prof = (c % 2 ? w : d) / 2 - RECUL;
-      ch.dans(0, 0, c * Math.PI / 2, () => {
-        let a = -long; const fin = long - P - 0.2;            // le coin de droite est au côté suivant
-        while (fin - a > 1) {
-          let l = r.entre(11, 19); if (fin - a - l < 10) l = fin - a;
-          if (l > 23) l /= 2;
-          ch.immeuble(a + l / 2, prof - P / 2, l - 0.25, P, Math.round(r.entre(mini - 0.4, maxi + 0.4)), {
-            couleur: r.choix(MURS), toit: r() < 0.72 ? "pente" : "plat", tuile: r.choix(TUILES), store: r.choix(STORES), decale: Math.floor(r() * 4) });
-          a += l;
-        }
-        for (let s = -long + 10; s < long - 8; s += 18) ch.pose("arbre", s, prof + 2.4, { taille: 0.62, ry: s });
-      });
-    }
-    for (let i = 0; i < 16; i++) ch.pose(r() < 0.75 ? "arbre" : "cypres", r.entre(-w / 2 + 25, w / 2 - 25), r.entre(-d / 2 + 25, d / 2 - 25), { y: 0.3, taille: r.entre(0.9, 1.4), ry: r() * 6, teinte: r.choix(["#ffffff", "#eaffd6", "#dff2d0"]) });
-  });
-}
-
-// le jardin du sud-ouest : un bassin, un kiosque
-function jardin(ch, x, z) {
-  const r = hasard(515); ch.ilot(x, z, 130, 130, { bord: 6 });
-  ch.dans(x, z, 0, () => {
-    for (const ry of [Math.PI / 4, -Math.PI / 4]) ch.plat("uni", 5, 150, 0, ry > 0 ? 0.36 : 0.37, 0, "#ecdcb8", ry);
-    const disque = (rayon, y, c, px = 0, pz = 0) => ch.cylindre("uni", rayon, rayon, y, px, 0.3, pz, c, 32);
-    disque(17, 0.1, "#ecdcb8");
-    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; ch.cylindre("uni", 0.25, 0.25, 5, Math.cos(a) * 7, 1, Math.sin(a) * 7, "#ffffff", 8); }
-    ch.cylindre("uni", 8.4, 8.8, 0.7, 0, 0.3, 0, "#f7efdd", 24); ch.forme("uni", new THREE.ConeGeometry(9.4, 4.4, 8), "#0f6a87", 0, 8.1, 0); ch.cylindre("enseigne", 0.1, 0.4, 1.6, 0, 10.2, 0, "#f4b942", 8);
-    disque(13, 0.2, "#e6d8bb", 35, 0); disque(12, 0.26, "#3fb2c6", 35, 0);
-    for (let i = 0; i < 64; i++) {
-      const px = r.entre(-55, 55), pz = r.entre(-55, 55);
-      if (Math.hypot(px, pz) < 21 || Math.hypot(px - 35, pz) < 17 || Math.abs(Math.abs(px) - Math.abs(pz)) < 6.5) continue;
-      ch.pose(r.choix(["arbre", "arbre", "arbre", "cypres", "buisson", "fleurs"]), px, pz, { y: 0.3, ry: r() * 6, taille: r.entre(0.9, 1.5), teinte: "#f4ffe6" });
-    }
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + 0.3; ch.pose("banc", Math.cos(a) * 15, Math.sin(a) * 15, { y: 0.35, ry: -a - Math.PI / 2 }); }
-  });
 }
 
 // l'allée du sud : l'entrée de la place, avec les terrasses de café

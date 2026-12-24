@@ -1,8 +1,11 @@
 // Gio City : la scène, la lumière, la caméra, et les clics qui ouvrent tes sites.
 import * as THREE from "three";
 import { OrbitControls } from "../vendor/jsm/OrbitControls.js";
-import { balayage, chargerPolice, Chantier, creerMatieres, nuit } from "./kit.js";
+import { chargerPolice, Chantier, creerMatieres, nuit } from "./kit.js";
 import { Circulation } from "./circulation.js";
+import { creerTerrain } from "./terrain.js";
+import { cielVivant } from "./ciel.js";
+import { creerPromenade } from "./promenade.js";
 import { CASE, QUARTIERS } from "./quartiers/index.js";
 
 const $ = (s) => document.querySelector(s);
@@ -22,45 +25,25 @@ async function demarrer() {
   rendu.shadowMap.autoUpdate = false;                    // la ville ne bouge pas : une seule fois suffit
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 2, 4000);
-  scene.fog = new THREE.Fog(0xbfe0ec, 500, 1900);
+  scene.fog = new THREE.Fog(0xbfe0ec, 600, 2600);
 
   // ---------------------------------------------------------------- construire les quartiers
   const matieres = creerMatieres(), circulation = new Circulation(scene, matieres);
   const ville = { temps, circulation, origine: (q) => [q.case[0] * CASE, q.case[1] * CASE],
     voisin: (q, dx, dz) => QUARTIERS.some((v) => v.case[0] === q.case[0] + dx && v.case[1] === q.case[1] + dz) };
-  const anime = [], cliquables = [], zone = new THREE.Box2();
+  const anime = [], cliquables = [], solides = [], ponts = [], groupes = [];
   for (const q of QUARTIERS) {
     const [x, z] = ville.origine(q), ch = new Chantier(matieres);
     ch.dans(x, z, 0, () => q.construire(ch, ville));
     const g = ch.finir(scene);
-    g.name = q.id; anime.push(...ch.anime); cliquables.push(...ch.cliquables);
-    zone.expandByPoint(new THREE.Vector2(x - CASE / 2, z - CASE / 2)); zone.expandByPoint(new THREE.Vector2(x + CASE / 2, z + CASE / 2));
+    g.name = q.id; anime.push(...ch.anime); cliquables.push(...ch.cliquables); solides.push(...ch.solides); ponts.push(...ch.ponts);
+    const petits = []; g.traverse((o) => { if (o.userData.petit) petits.push(o); }); groupes.push({ x, z, petits });
   }
   circulation.finir();
 
-  // ---------------------------------------------------------------- l'île, la mer, le ciel
-  const milieu = zone.getCenter(new THREE.Vector2()), moitie = zone.getSize(new THREE.Vector2()).multiplyScalar(0.5);
-  const ile = new THREE.Mesh(balayage(moitie.x + 95, moitie.y + 95, 90, [[0, -5, "#cdb57e"], [-45, -0.6, "#f1dca8"], [-62, -0.25, "#f4e2b4"], [-64, -0.15, "#8fbf6a"]], { fond: true, coin: 12 }), matieres.uni);
-  ile.position.set(milieu.x, 0, milieu.y); ile.receiveShadow = true; scene.add(ile);
-
-  const mer = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    uniforms: { t: temps, n: nuit, ile: { value: new THREE.Vector4(milieu.x, milieu.y, moitie.x + 66, moitie.y + 66) }, brume: { value: scene.fog.color } },
-    vertexShader: "varying vec3 p; void main(){ vec4 m = modelMatrix * vec4(position, 1.); p = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }",
-    fragmentShader: `varying vec3 p; uniform float t, n; uniform vec4 ile; uniform vec3 brume;
-      void main(){ vec2 d2 = abs(p.xz - ile.xy) - ile.zw + 62.; float d = length(max(d2, 0.)) + min(max(d2.x, d2.y), 0.) - 62.;
-        float loin = length(p - cameraPosition), f = 1. - smoothstep(300., 1100., loin);
-        float v = sin(p.x * .09 + t * .9 + sin(p.z * .05)) + sin(p.z * .13 - t * 1.1 + sin(p.x * .07)) ;
-        vec3 c = mix(vec3(.12, .62, .66), vec3(.02, .25, .42), smoothstep(0., 170., d));
-        c += v * .018 * f;
-        float ecume = smoothstep(.55, 1., sin(d * .33 - t * .8 + sin(p.x * .11 + p.z * .09) * .9)) * (1. - smoothstep(2., 26., d));
-        c = mix(c, vec3(.93, .98, .97), ecume * .7);
-        c = mix(c, c * vec3(.1, .17, .3), n);
-        c = mix(c, brume, smoothstep(500., 1900., loin));
-        gl_FragColor = vec4(c, 1.);
-        #include <colorspace_fragment>
-      }`,
-  }));
-  mer.position.y = -1.4; scene.add(mer);
+  // ---------------------------------------------------------------- la côte, la mer, le ciel
+  const { auBord, zone } = creerTerrain(scene, QUARTIERS, ville, temps, matieres.uni);
+  anime.push(cielVivant(scene, matieres, temps));
 
   const HAUT = [new THREE.Color("#3f9fd8"), new THREE.Color("#040b1e")], BAS = [new THREE.Color("#cfeaf2"), new THREE.Color("#1b2f55")];
   const cielU = { haut: { value: new THREE.Color() }, bas: { value: scene.fog.color }, n: nuit };
@@ -80,11 +63,17 @@ async function demarrer() {
 
   // ---------------------------------------------------------------- le soleil (et la lune)
   const dome = new THREE.HemisphereLight(), soleil = new THREE.DirectionalLight();
-  const e = Math.max(moitie.x, moitie.y) * 1.32, loin = e / 264;       // plus la ville est grande, plus le soleil est loin
-  soleil.position.set(milieu.x - 190 * loin, 260 * loin, milieu.y + 170 * loin); soleil.target.position.set(milieu.x, 0, milieu.y);
-  soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048);
-  Object.assign(soleil.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 20, far: 900 * loin });
-  soleil.shadow.bias = -0.0006; soleil.shadow.normalBias = 0.5;
+  soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -0.0006; soleil.shadow.normalBias = 0.5;
+  // l'ombre suit la caméra : nette de près, large de loin. On la refait seulement quand il faut.
+  const ombre = { x: 1e9, z: 0, e: 0 };
+  function suivreOmbre() {
+    const loin = camera.position.distanceTo(manettes.target), e = loin < 260 ? 260 : loin < 520 ? 460 : 860, c = manettes.target;
+    if (e === ombre.e && Math.hypot(c.x - ombre.x, c.z - ombre.z) < e * 0.16) return;
+    Object.assign(ombre, { x: c.x, z: c.z, e }); const k = e / 260;
+    soleil.target.position.set(c.x, 0, c.z); soleil.position.set(c.x - 190 * k, 260 * k, c.z + 170 * k); soleil.target.updateMatrixWorld();
+    Object.assign(soleil.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 20, far: 800 * k }); soleil.shadow.camera.updateProjectionMatrix();
+    rendu.shadowMap.needsUpdate = true;
+  }
   scene.add(dome, soleil, soleil.target);
   const melange = (o, a, b, k) => o.set(a).lerp(teinte.set(b), k), teinte = new THREE.Color();
   function eclairer(n) {
@@ -96,28 +85,32 @@ async function demarrer() {
 
   // ---------------------------------------------------------------- la caméra
   const manettes = new OrbitControls(camera, toileVille);
-  Object.assign(manettes, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 28, maxDistance: 620, maxPolarAngle: 1.5, minPolarAngle: 0.15, rotateSpeed: 0.55, keyPanSpeed: 22, zoomSpeed: 0.8 });
+  Object.assign(manettes, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 28, maxDistance: 900, maxPolarAngle: 1.5, minPolarAngle: 0.15, rotateSpeed: 0.55, keyPanSpeed: 22, zoomSpeed: 0.8 });
   manettes.listenToKeyEvents(window);
-  const VUES = {
-    place: { oeil: [0, 47, 178], cible: [0, 8, -8] },
-    hotel: { oeil: [44, 32, 8], cible: [0, 17, -125] },
-    stade: { oeil: [22, 58, 118], cible: [128, 6, 0] },
-    ville: { oeil: [210, 215, 345], cible: [0, 0, 0] },
+  // les boutons : une vue par endroit, donnée par chaque quartier, plus la vue de toute la ville
+  const VUES = {}, barre = $("#vues");
+  const vue = (cle, nom, oeil, cible) => {
+    VUES[cle] = { oeil, cible }; const b = document.createElement("button"); b.type = "button"; b.textContent = nom; b.dataset.vue = cle; barre.append(b);
   };
+  vue("ville", "Toute la ville", [300, 430, 800], [10, 0, 110]);
+  for (const q of QUARTIERS) {
+    const [x, z] = ville.origine(q), d = ([a, h, c]) => [a + x, h, c + z];
+    q.vues.forEach((v, i) => vue(q.id + (i || ""), v.nom, d(v.oeil), d(v.cible)));
+  }
   let vol = null;
   const etroit = () => Math.max(1, 1.25 / camera.aspect);           // téléphone debout : on recule
   function pose(v) {
     const c = new THREE.Vector3(...v.cible), o = new THREE.Vector3(...v.oeil).sub(c).multiplyScalar(Math.min(1.9, etroit())).add(c);
     return { o, c };
   }
-  function voler(nom, duree = 1.8) {
+  function voler(nom, duree = 2.2) {
     const { o, c } = pose(VUES[nom]);
     if (CALME) { camera.position.copy(o); manettes.target.copy(c); return; }
     vol = { t: 0, duree, o0: camera.position.clone(), c0: manettes.target.clone(), o, c };
   }
   const arreterVol = () => { vol = null; };
   toileVille.addEventListener("pointerdown", arreterVol); toileVille.addEventListener("wheel", arreterVol, { passive: true });
-  document.querySelectorAll("[data-vue]").forEach((b) => b.addEventListener("click", () => voler(b.dataset.vue)));
+  document.querySelectorAll("[data-vue]").forEach((b) => b.addEventListener("click", () => { promenade.quitter(); voler(b.dataset.vue); }));
 
   // ---------------------------------------------------------------- les bâtiments qui s'ouvrent
   const etat = {};                                       // hotel: true (ouvert) / false (arrêté) / rien (on ne sait pas)
@@ -144,6 +137,7 @@ async function demarrer() {
     $("#info-nom").textContent = `${site.nom} n'est pas lancé`; $("#info-commande").textContent = site.commande;
     $("#info").showModal();
   }
+  const promenade = creerPromenade({ camera, manettes, toile: toileVille, auBord, solides, ponts, arreterVol: () => { vol = null; } });
   let dessus = null;
   function survoler(p) {
     if (p === dessus) return;
@@ -197,35 +191,45 @@ async function demarrer() {
 
   // ---------------------------------------------------------------- à chaque image
   const ecran = new THREE.Vector3(), lisse = (k) => k * k * (3 - 2 * k);
-  const depart = pose(VUES.place); camera.position.copy(depart.o); manettes.target.copy(depart.c);
-  if (!CALME && !OPTIONS.has("fixe")) { const v = pose(VUES.ville); camera.position.copy(v.o); manettes.target.copy(v.c); voler("place", 4.5); }
+  const depart = pose(VUES.centre); camera.position.copy(depart.o); manettes.target.copy(depart.c);
+  if (!CALME && !OPTIONS.has("fixe")) { const v = pose(VUES.ville); camera.position.copy(v.o); manettes.target.copy(v.c); voler("centre", 5); }
   if (VUES[OPTIONS.get("vue")]) { const v = pose(VUES[OPTIONS.get("vue")]); vol = null; camera.position.copy(v.o); manettes.target.copy(v.c); }
 
   function image(dt) {
-    if (!CALME) { temps.value += dt; circulation.avance(dt); }
+    if (!CALME) temps.value += dt;
+    circulation.avance(CALME ? 0 : dt, camera.position);
     if (vol) {
       vol.t = Math.min(1, vol.t + dt / vol.duree); const k = lisse(vol.t);
       camera.position.lerpVectors(vol.o0, vol.o, k); manettes.target.lerpVectors(vol.c0, vol.c, k); if (vol.t === 1) vol = null;
     }
+    if (promenade.actif) promenade.avance(dt); else {
     manettes.target.x = THREE.MathUtils.clamp(manettes.target.x, zone.min.x, zone.max.x);
     manettes.target.z = THREE.MathUtils.clamp(manettes.target.z, zone.min.y, zone.max.y);
     manettes.update(); if (camera.position.y < 3) camera.position.y = 3;
+    }
+    suivreOmbre();
+    for (const g of groupes) { const pres = Math.hypot(camera.position.x - g.x, camera.position.y, camera.position.z - g.z) < 560; for (const o of g.petits) o.visible = pres; }
     if (nuit.value !== versNuit) { const d = versNuit - nuit.value; eclairer(CALME || Math.abs(d) < 0.01 ? versNuit : nuit.value + Math.sign(d) * Math.min(Math.abs(d), dt / 1.4)); }
     for (const f of anime) f();
-    for (const p of portes) {
+    const posees = [];
+    for (const p of [...portes].sort((a, b) => a.point.distanceTo(camera.position) - b.point.distanceTo(camera.position))) {
+      p.lien.classList.toggle("loin", p.point.distanceTo(camera.position) > 330);
       ecran.copy(p.point).project(camera); const vu = ecran.z < 1 && Math.abs(ecran.x) < 1.35 && Math.abs(ecran.y) < 1.1;
       p.lien.style.visibility = vu ? "" : "hidden";
       if (vu) {
-        const m = p.lien.offsetWidth / 2 + 8, x = THREE.MathUtils.clamp((ecran.x + 1) / 2 * innerWidth, m, innerWidth - m), y = Math.max((1 - ecran.y) / 2 * innerHeight, p.lien.offsetHeight + 62);
+        const m = p.lien.offsetWidth / 2 + 8, hl = p.lien.offsetHeight, x = THREE.MathUtils.clamp((ecran.x + 1) / 2 * innerWidth, m, innerWidth - m), y0 = Math.max((1 - ecran.y) / 2 * innerHeight, hl + 12);
+        let y = y0;                                              // deux étiquettes au même endroit : celle de derrière monte
+        for (let k = 0; k < 4; k++) for (const q of posees) if (Math.abs(q.x - x) < q.m + m - 8 && y > q.y - q.hl - 10 && y - hl < q.y + 10) y = q.y - q.hl - 12;
+        if (y < hl + 4) { p.lien.style.visibility = "hidden"; continue; }
+        posees.push({ x, y, m, hl });
         p.lien.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
       }
     }
     rendu.render(scene, camera);
   }
-  rendu.shadowMap.needsUpdate = true;
   image(0); document.body.classList.add("prete");
   demanderEtat(); setInterval(() => { if (!document.hidden) demanderEtat(); }, 5000);
-  window.gioCity = { image, voler, camera, manettes, rendu, portes, etat, mesure };          // pour bricoler dans la console (F12)
+  window.gioCity = { image, promenade, auBord, voler, camera, manettes, rendu, portes, etat, mesure };          // pour bricoler dans la console (F12)
   if (OPTIONS.has("fixe")) return;
   let avant = performance.now(), debut = avant;
   rendu.setAnimationLoop((ms) => {

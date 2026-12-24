@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gio City</title>
-  <meta name="description" content="Gio City, une ville 3D : la Grande Place, sa fontaine, Gio Hôtel et le stade du FC Gio.">
+  <meta name="description" content="Gio City, une ville 3D : la place, les boutiques, le port et la plage.">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
@@ -16,12 +16,11 @@
   <div id="chargement" role="status"><b>Gio City</b><span>La ville se construit…</span></div>
   <div id="portes"></div>
   <nav class="barre" aria-label="Se déplacer dans la ville">
-    <button type="button" data-vue="place">La place</button>
-    <button type="button" data-vue="hotel">L'hôtel</button>
-    <button type="button" data-vue="stade">Le stade</button>
-    <button type="button" data-vue="ville"><span class="long">Toute la </span>ville</button>
+    <div id="vues"></div>
+    <button type="button" id="marcher" aria-pressed="false">🚶 Marcher</button>
     <button type="button" id="nuit" aria-pressed="false">🌙 Nuit</button>
   </nav>
+  <div id="pave" role="group" aria-label="Marcher"><button type="button" data-pas="tg" aria-label="Tourner à gauche">◀</button><button type="button" data-pas="av" aria-label="Avancer">▲</button><button type="button" data-pas="ar" aria-label="Reculer">▼</button><button type="button" data-pas="td" aria-label="Tourner à droite">▶</button></div>
   <p class="aide">Glisse pour tourner · molette pour zoomer · clic droit ou flèches pour avancer</p>
   <p id="mesure"></p>
   <dialog id="info" aria-labelledby="info-nom">

@@ -17,6 +17,7 @@ export function hotel(ch) {
     });
     return 6.9 + h;
   };
+  for (const [x, z, w, d] of [[0, -8, 76, 22], [-29, 14, 19, 36], [29, 14, 19, 36], [0, -42, 41, 15]]) ch.solide(x, z, w, d);
   corps(74, 20, 7, 0, -8);
   corps(17, 34, 5, -29, 14); corps(17, 34, 5, 29, 14);
   const haut = corps(26, 24, 9, 0, -7);

@@ -211,10 +211,20 @@ const boule = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
 const cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n);
 const bte = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
+// une coque de bateau : pointue devant (+z), un peu plus étroite en bas
+export function coque(l, L, h) {
+  const g = bte(l, h, L, 1, 1, 1), n = new THREE.BoxGeometry(l, h, L, 1, 1, 6), p = n.attributes.position; g.dispose();
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.max(0, p.getZ(i) / (L / 2)), bas = p.getY(i) < 0;
+    p.setX(i, p.getX(i) * (1 - t * t * 0.97) * (bas ? 0.72 : 1)); if (!bas) p.setY(i, p.getY(i) + t * t * h * 0.3);
+  }
+  n.translate(0, h / 2 - 0.1, 0); n.computeVertexNormals(); return n;
+}
+
 function palmes() {
-  const out = [[cyl(0.16, 0.32, 8), "#8a6a45", 0, 4, 0, 0, 0, 0.03]];
+  const out = [[cyl(0.16, 0.32, 8, 5), "#8a6a45", 0, 4, 0, 0, 0, 0.03]];
   for (let i = 0; i < 9; i++) {
-    const g = new THREE.PlaneGeometry(0.95, 4.2, 2, 4); g.rotateX(-Math.PI / 2); g.translate(0, 0, 2.1);
+    const g = new THREE.PlaneGeometry(0.95, 4.2, 2, 3); g.rotateX(-Math.PI / 2); g.translate(0, 0, 2.1);
     const p = g.attributes.position;
     for (let k = 0; k < p.count; k++) { const z = p.getZ(k); p.setY(k, 0.55 * z - 0.23 * z * z - Math.abs(p.getX(k)) * 0.55); p.setX(k, p.getX(k) * (1 - z / 5)); }
     g.computeVertexNormals();
@@ -226,17 +236,23 @@ function palmes() {
 }
 
 export const MODELES = {
-  arbre: () => modele([[cyl(0.25, 0.4, 3.2), "#7d5d3f", 0, 1.6, 0], [boule(2.3), "#5fa052", 0, 4.6, 0],
-    [boule(1.7), "#6fb05c", 1.2, 5.6, 0.5], [boule(1.6), "#549447", -1.1, 5.4, -0.6]]),
+  arbre: () => modele([[new THREE.CylinderGeometry(0.25, 0.4, 3.2, 5, 1, true), "#7d5d3f", 0, 1.6, 0], [boule(2.3), "#5fa052", 0, 4.6, 0],
+    [boule(1.95), "#6cae5a", 0.7, 5.7, 0.2]]),
   cypres: () => modele([[cyl(0.2, 0.25, 1), "#6d5137", 0, 0.5, 0], [new THREE.ConeGeometry(1.15, 8, 8), "#3f7a4c", 0, 4.8, 0]]),
   palmier: palmes,
   buisson: () => modele([[boule(0.9), "#5c9c50", 0, 0.5, 0], [boule(0.6), "#6cab58", 0.8, 0.4, 0.2]]),
   fleurs: () => modele([[boule(0.5, 0), "#ffffff", 0, 0.35, 0], [boule(0.4, 0), "#ffffff", 0.6, 0.3, 0.3], [boule(0.42, 0), "#ffffff", -0.5, 0.3, 0.35]]),
   banc: () => modele([[bte(2.2, 0.12, 0.6), "#a8733f", 0, 0.5, 0], [bte(2.2, 0.55, 0.1), "#a8733f", 0, 0.95, -0.28],
     [bte(0.12, 0.5, 0.55), "#33424a", -0.9, 0.25, 0], [bte(0.12, 0.5, 0.55), "#33424a", 0.9, 0.25, 0]]),
+  parasolPlage: () => modele([[cyl(0.05, 0.05, 2.4, 5), "#f4efe4", 0, 1.2, 0], [new THREE.ConeGeometry(1.6, 0.75, 8), "#ffffff", 0, 2.5, 0, 0.12]]),
+  serviette: () => modele([[bte(0.9, 0.05, 1.9), "#ffffff", 0, 0.03, 0]]),
+  bollard: () => modele([[cyl(0.28, 0.2, 0.7, 8), "#33424a", 0, 0.35, 0]]),
+  voilier: () => modele([[coque(2.6, 8.5, 1.3), "#ffffff", 0, 0, 0], [bte(1.5, 0.6, 2.8), "#f1e3c6", 0, 1.55, -0.6], [cyl(0.07, 0.1, 10.5, 5), "#e9edf0", 0, 6.4, 0.7], [cyl(0.1, 0.1, 3.8, 5), "#2f7f95", 0, 2.7, -1.3, Math.PI / 2]]),
+  barque: () => modele([[coque(2.1, 5.6, 1.1), "#ffffff", 0, 0, 0], [bte(1.2, 1.3, 1.4), "#fbf4e4", 0, 1.6, -1.1], [bte(1.4, 0.12, 1.6), "#d5553f", 0, 2.32, -1.1]]),
   parasol: () => modele([[cyl(0.05, 0.05, 2.6, 5), "#f4efe4", 0, 1.3, 0], [new THREE.ConeGeometry(1.7, 0.7, 8), "#ffffff", 0, 2.8, 0],
     [cyl(0.55, 0.55, 0.08, 10), "#f8f5ee", 0, 0.8, 0], [bte(0.4, 0.45, 0.4), "#b98a55", 1, 0.23, 0], [bte(0.4, 0.45, 0.4), "#b98a55", -1, 0.23, 0]]),
 };
+const PETITS = new Set(["banc", "fleurs", "buisson", "serviette", "bollard"]);        // de très loin, on ne les dessine plus
 const lampadaire = () => modele([[cyl(0.09, 0.16, 5, 6), "#2d4048", 0, 2.5, 0], [bte(0.7, 0.1, 0.7), "#2d4048", 0, 5.75, 0]]);
 const lanterne = () => modele([[cyl(0.32, 0.22, 0.65, 6), "#ffe2a6", 0, 5.35, 0]]);
 
@@ -252,6 +268,7 @@ export class Chantier {
   constructor(matieres) {
     this.matieres = matieres; this.tas = {}; this.repetes = {}; this.repere = new THREE.Matrix4();
     this.anime = []; this.cliquables = []; this.objets = [];
+    this.solides = []; this.ponts = [];          // pour la promenade à pied : les murs, et les pontons au-dessus de l'eau
   }
 
   // construit « dans » un repère décalé et tourné : pratique pour un bâtiment ou un quartier
@@ -269,24 +286,36 @@ export class Chantier {
     const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); this.forme(matiere, g, couleur, x, y, z, 0, ry, 0);
   }
 
+  // un mur invisible pour les piétons : milieu, largeur, profondeur (dans le repère du moment)
+  solide(x, z, w, d, liste = this.solides) {
+    const b = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 0, z), new THREE.Vector3(w, 1, d)).applyMatrix4(this.repere);
+    liste.push([b.min.x, b.min.z, b.max.x, b.max.z]);
+  }
+  // quelque chose qui bouge (manège, grande roue) : construit à part, il peut tourner
+  mobile(travail) {
+    const c = new Chantier(this.matieres), g = new THREE.Group(); travail(c); c.finir(g);
+    g.traverse((o) => { o.castShadow = false; }); this.anime.push(...c.anime); return g;
+  }
+
   // un objet à part (de l'eau, une pelouse...), posé dans le repère du moment
   ajoute(objet, x = 0, y = 0, z = 0) { objet.applyMatrix4(this.repere.clone().multiply(M(x, y, z))); this.objets.push(objet); }
 
   // lettres 3D posées : le bas des lettres est à y
   texte(mot, taille, epaisseur, x, y, z, face, cote, ry = 0) {
-    const g = new TextGeometry(mot.replace(/Ô/g, "O"), { font: police, size: taille, height: epaisseur, curveSegments: 5,
+    const simple = mot.normalize("NFD").replace(/[\u0300-\u036f]/g, "");           // la police n'a pas les accents
+    const g = new TextGeometry(simple, { font: police, size: taille, height: epaisseur, curveSegments: 5,
       bevelEnabled: true, bevelThickness: taille * 0.03, bevelSize: taille * 0.02, bevelSegments: 1 });
     g.computeBoundingBox(); const b = g.boundingBox, dx = -(b.min.x + b.max.x) / 2;
     g.translate(dx, 0, -epaisseur / 2);
     const matrice = this.repere.clone().multiply(M(x, y, z, 0, ry, 0));
     (this.tas.enseigne ||= []).push({ geo: g, couleur: face, couleur2: cote, matrice });
-    const place = mot.indexOf("Ô");                        // la police n'a pas de Ô : on ajoute le chapeau
-    if (place >= 0) {
-      const largeur = (t) => [...t].reduce((s, l) => s + police.data.glyphs[l].ha, 0) * taille / police.data.resolution;
-      const cx = dx + largeur(mot.slice(0, place)) + largeur("O") / 2, e = taille * 0.16, l = taille * 0.36;
-      for (const s of [-1, 1]) (this.tas.enseigne).push({ geo: bte(l, e, epaisseur), couleur: face,
-        matrice: matrice.clone().multiply(M(cx + s * l * 0.36, taille * 1.24, 0, 0, 0, -s * 0.6)) });
-    }
+    const largeur = (t) => [...t].reduce((s, l) => s + police.data.glyphs[l].ha, 0) * taille / police.data.resolution;
+    [...mot].forEach((lettre, i) => {                          // on ajoute les accents nous-mêmes : Ô et É
+      if (lettre !== "Ô" && lettre !== "É") return;
+      const cx = dx + largeur(simple.slice(0, i)) + largeur(simple[i]) / 2, e = taille * 0.16, l = taille * 0.36;
+      for (const s of lettre === "Ô" ? [-1, 1] : [-1]) this.tas.enseigne.push({ geo: bte(l, e, epaisseur), couleur: face,
+        matrice: matrice.clone().multiply(M(cx + (lettre === "Ô" ? s * l * 0.36 : 0), taille * 1.24, 0, 0, 0, -s * 0.6)) });
+    });
     return b.max.x - b.min.x;
   }
 
@@ -305,6 +334,7 @@ export class Chantier {
   // une maison ou un immeuble. La façade regarde vers +z.
   immeuble(x, z, w, d, etages, { couleur = "#f3e3c3", ry = 0, toit = "pente", tuile = "#c8683f", boutique = true, store = "#d5553f", decale = 0 } = {}) {
     this.dans(x, z, ry, () => {
+      this.solide(0, 0, w + 0.6, d + 0.6);
       const RDC = boutique ? 4.2 : 0.6, H = etages * 3.3, haut = RDC + H + 0.2, y0 = 0.2;
       if (boutique) this.murs("boutique", w, RDC, d, y0, "#ffffff", 26, RDC, decale);
       else this.boite("uni", w + 0.2, RDC, d + 0.2, 0, y0, 0, "#cfc4b0");
@@ -360,7 +390,7 @@ export class Chantier {
       if (nom === "lampadaire") {
         repeter(lampadaire(), this.matieres.uni, liste); repeter(lanterne(), this.matieres.enseigne, liste, false);
         this.halos(groupe, liste);
-      } else repeter(MODELES[nom](), this.matieres.uni, liste);
+      } else repeter(MODELES[nom](), this.matieres.uni, liste).userData.petit = PETITS.has(nom);
     }
     for (const o of this.objets) groupe.add(o);
     this.tas = {}; this.repetes = {};
