@@ -4,21 +4,22 @@
 //   depart = [x, z, angle] · zones = là où on peut marcher · points = les boutons qui apparaissent quand on s'approche.
 // Dans chaque lieu, on entre par +z et on regarde vers -z.
 import * as THREE from "three";
-import { Chantier, coque, hasard, modele, nuit, toile } from "./kit.js";
+import { Chantier, coque, enneiger, hasard, matiere, modele, nuit, toile } from "./kit.js";
 import { stade } from "./batiments/stade.js";
+import { cineHall, cineSalle, market, shop } from "./lieux.js";
 
 const boite = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const PEAUX = ["#f1c7a5", "#d9a47c", "#a9714b", "#7a4d33"];
+export const PEAUX = ["#f1c7a5", "#d9a47c", "#a9714b", "#7a4d33"];
 
-export function creerInterieurs({ matieres, temps, ciel, soleil, dome }) {
-  const L = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
-  const dedans = { ...matieres,
+export function creerInterieurs(o) {
+  const L = (x) => matiere({ env: 0.45, ...x }), { matieres } = o;
+  const dedans = { ...matieres, uni: enneiger(L(), "uni"), dalles: L({ map: matieres.dalles.map, brut: 0.3 }), laque: enneiger(L({ brut: 0.2, metal: 0.15, env: 1 }), "laque", null, { grain: false }),
     enseigne: new THREE.MeshBasicMaterial({ vertexColors: true }),              // toujours allumé
-    marbre: L({ map: toile(512, 512, dessinMarbre) }), bois: L({ map: toile(512, 512, dessinBois) }),
-    verre: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.22, depthWrite: false }),
+    marbre: L({ map: toile(1024, 1024, dessinMarbre), brut: 0.16 }), bois: L({ map: toile(1024, 1024, dessinBois), brut: 0.42 }),
+    verre: L({ transparent: true, opacity: 0.2, depthWrite: false, brut: 0.04, env: 1 }),
   };
-  const outils = { dedans, matieres, temps, ciel, soleil, dome }, faits = {};
-  const plans = { hotel: hall, suite, banque: hallBanque, stade: pelouse };
+  const outils = { ...o, dedans }, faits = {};
+  const plans = { hotel: hall, suite, banque: hallBanque, stade: pelouse, cine: cineHall, salle: cineSalle, market, shop };
   return { ouvrir: (id) => (faits[id] ||= plans[id](outils)), existe: (id) => id in plans };
 }
 
@@ -45,26 +46,27 @@ function dessinBois(g, w, h) {
 }
 
 // ------------------------------------------------------------------ les outils communs
-function sol(ch, matiere, w, d, x, z, couleur, metres = 6, y = 0) {
+export function sol(ch, matiere, w, d, x, z, couleur, metres = 6, y = 0) {
   const g = new THREE.PlaneGeometry(w, d), u = g.attributes.uv; g.rotateX(-Math.PI / 2);
   for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / metres, u.getY(i) * d / metres);
   ch.forme(matiere, g, couleur, x, y, z);
 }
 // une baie vitrée le long de x (à tourner avec ch.dans) : montants, linteau, vitre
-function baie(ch, l, h, n, couleur, bas = 0.3) {
+export function baie(ch, l, h, n, couleur, bas = 0.3) {
   ch.boite("uni", l, bas, 0.4, 0, 0, 0, couleur); ch.boite("uni", l, 0.9, 0.4, 0, h - 0.9, 0, couleur);
   for (let i = 0; i <= n; i++) ch.boite("uni", 0.28, h, 0.42, -l / 2 + i * l / n, 0, 0, couleur);
   ch.boite("uni", l, 0.12, 0.2, 0, h * 0.62, 0, couleur); ch.boite("verre", l, h - bas - 0.9, 0.04, 0, bas, 0, "#cfeaf2");
 }
-function personne(ch, x, z, ry, { haut = "#0f6a87", bas = "#26343c", peau = PEAUX[0], cheveux = "#3a2a20", y = 0 } = {}) {
+export function personne(ch, x, z, ry, { haut = "#0f6a87", bas = "#26343c", peau = PEAUX[0], cheveux = "#3a2a20", y = 0 } = {}) {
   ch.dans(x, z, ry, () => {
-    for (const s of [-1, 1]) { ch.boite("uni", 0.19, 0.85, 0.22, s * 0.12, y, 0, bas); ch.boite("uni", 0.13, 0.6, 0.16, s * 0.32, y + 0.85, 0.02, haut); ch.boite("uni", 0.12, 0.14, 0.14, s * 0.32, y + 0.72, 0.02, peau); }
-    ch.boite("uni", 0.48, 0.64, 0.27, 0, y + 0.84, 0, haut); ch.cylindre("uni", 0.07, 0.07, 0.12, 0, y + 1.46, 0, peau, 8);
-    ch.forme("uni", new THREE.SphereGeometry(0.155, 14, 10), peau, 0, y + 1.68, 0); ch.forme("uni", new THREE.SphereGeometry(0.172, 14, 8, 0, 6.3, 0, 1.45), cheveux, 0, y + 1.7, -0.02);
-    for (const s of [-1, 1]) ch.boite("uni", 0.03, 0.035, 0.02, s * 0.055, y + 1.68, 0.145, "#1c1c1c");
+    const cap = (a, h) => new THREE.CapsuleGeometry(a, h, 3, 10);
+    for (const s of [-1, 1]) { ch.forme("uni", cap(0.08, 0.68), bas, s * 0.095, y + 0.52, 0); ch.boite("uni", 0.1, 0.08, 0.27, s * 0.095, y, 0.05, "#2a2523"); ch.forme("uni", cap(0.055, 0.42), haut, s * 0.245, y + 1.2, 0.02, 0, 0, s * 0.1); ch.forme("uni", new THREE.SphereGeometry(0.055, 8, 6), peau, s * 0.27, y + 0.92, 0.03); }
+    ch.forme("uni", cap(0.175, 0.34).scale(1.1, 1, 0.68), haut, 0, y + 1.21, 0); ch.forme("uni", cap(0.135, 0.06).scale(1.05, 1, 0.8), bas, 0, y + 0.92, 0); ch.cylindre("uni", 0.052, 0.06, 0.12, 0, y + 1.47, 0, peau, 10);
+    ch.forme("uni", new THREE.SphereGeometry(0.11, 18, 14).scale(0.9, 1.2, 1), peau, 0, y + 1.68, 0.01); ch.forme("uni", new THREE.SphereGeometry(0.122, 18, 10, 0, 6.3, 0, 1.75).scale(0.95, 1.14, 1.02).rotateX(-0.35), cheveux, 0, y + 1.7, -0.014); ch.forme("uni", new THREE.ConeGeometry(0.016, 0.05, 6).rotateX(1.2), peau, 0, y + 1.665, 0.122);
+    for (const s of [-1, 1]) ch.forme("uni", new THREE.SphereGeometry(0.013, 8, 6), "#17110e", s * 0.036, y + 1.695, 0.108); ch.boite("uni", 0.045, 0.008, 0.01, 0, y + 1.62, 0.112, "#9a5648");
   });
 }
-function canape(ch, x, z, ry, couleur, l = 2.6) {
+export function canape(ch, x, z, ry, couleur, l = 2.6) {
   ch.solide(x, z, Math.abs(Math.cos(ry)) > 0.5 ? l : 1.1, Math.abs(Math.cos(ry)) > 0.5 ? 1.1 : l);
   ch.dans(x, z, ry, () => {
     ch.boite("uni", l, 0.28, 1, 0, 0.14, 0, couleur); ch.boite("uni", l, 0.75, 0.24, 0, 0.3, -0.42, couleur);
@@ -86,18 +88,19 @@ const dessinMer = (g, w, h) => {
 };
 
 // une scène fermée : une lumière du plafond (avec ombres) et une lumière douce partout
-function scenePiece(o, fond, { force = 1.7, doux = 1.75, haut = [5, 16, 7], large = 22 } = {}) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(fond);
+export function scenePiece(o, fond, { force = 1.7, doux = 1.75, haut = [5, 16, 7], large = 22 } = {}) {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(fond); scene.environment = o.reflets;
+  const vraie = !!o.reflets; if (vraie) { force *= 1.5; doux *= 1.05; }
   const lampe = new THREE.DirectionalLight("#fff0d8", force); lampe.position.set(...haut); lampe.castShadow = o.soleil.castShadow;
   lampe.shadow.mapSize.set(1024, 1024); lampe.shadow.bias = -0.0008; lampe.shadow.normalBias = 0.03;
   Object.assign(lampe.shadow.camera, { left: -large, right: large, top: large, bottom: -large, near: 1, far: 50 });
-  scene.add(lampe, new THREE.HemisphereLight("#fff8ec", "#f0dfc8", doux));
+  scene.add(lampe, new THREE.HemisphereLight("#fff8ec", "#f3e9dc", doux));
   return scene;
 }
 // la mer et le ciel qu'on voit par les fenêtres
-function dehors(o, scene, ch, y, voiliers = []) {
+export function dehors(o, scene, ch, y, voiliers = []) {
   scene.add(o.ciel.clone());
-  const eau = new THREE.MeshBasicMaterial({ color: "#2fa3bd" }), mer = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), eau), jour = new THREE.Color("#2b9ab8"), noir = new THREE.Color("#0c2140");
+  const eau = new THREE.MeshBasicMaterial({ color: "#2fa3bd" }), mer = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), eau), jour = new THREE.Color("#1f6f8c"), noir = new THREE.Color("#0c2140");
   mer.rotation.x = -Math.PI / 2; mer.position.y = y; scene.add(mer);
   const b = modele([[coque(2.6, 8.5, 1.3), "#ffffff", 0, 0, 0], [new THREE.CylinderGeometry(0.07, 0.1, 10.5, 5), "#e9edf0", 0, 6.4, 0.7], [new THREE.ConeGeometry(2.6, 8.4, 3).scale(0.06, 1, 1), "#fff6e6", 0, 6, -1.1]]);
   const flotte = voiliers.map(([x, z, t]) => { const m = new THREE.Mesh(b, o.dedans.uni); m.scale.setScalar(t); m.position.set(x, y, z); scene.add(m); return m; });
@@ -107,7 +110,7 @@ function dehors(o, scene, ch, y, voiliers = []) {
   });
 }
 // murs et plafond ne font pas d'ombre : la lumière du plafond passe
-function finir(scene, murs, meubles) {
+export function finir(scene, murs, meubles) {
   murs.finir(scene).traverse((m) => { m.castShadow = false; });
   meubles.finir(scene).traverse((m) => { if (m.material?.transparent) m.castShadow = false; });
   const anime = [...murs.anime, ...meubles.anime];
@@ -235,7 +238,7 @@ function hallBanque(o) {
 
 // ------------------------------------------------------------------ FC Gio : sur la pelouse, avec un ballon
 function pelouse(o) {
-  const scene = new THREE.Scene(), ch = new Chantier(o.matieres), SOL = 0.42; stade(ch);
+  const scene = new THREE.Scene(); scene.environment = o.reflets; const ch = new Chantier(o.matieres), SOL = 0.42; stade(ch);
   scene.add(o.ciel.clone()); const d = o.dome.clone(), s = o.soleil.clone(); s.castShadow = o.soleil.castShadow; s.position.set(-50, 95, 45); s.target = new THREE.Object3D();
   s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.2; Object.assign(s.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 5, far: 220 }); s.shadow.camera.updateProjectionMatrix(); scene.add(d, s, s.target);
   ch.boite("uni", 600, 0.1, 600, 0, -0.3, 0, "#8fbf6a");
@@ -267,7 +270,7 @@ function pelouse(o) {
 
   // le ballon : on le pousse en marchant, on tire avec le bouton
   const cuir = toile(256, 128, (g) => { g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 128); g.fillStyle = "#17202a"; for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { g.beginPath(); for (let n = 0; n < 5; n++) g.lineTo((x + (y % 2) / 2 + 0.25) * 43 + Math.cos(n * 1.257) * 10, y * 34 + 14 + Math.sin(n * 1.257) * 9); g.fill(); } });
-  const R = 0.2, ballon = new THREE.Mesh(new THREE.SphereGeometry(R, 20, 14), new THREE.MeshLambertMaterial({ map: cuir })), taches = new THREE.Mesh(new THREE.CircleGeometry(R * 1.1, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); scene.add(ballon, taches);
+  const R = 0.2, ballon = new THREE.Mesh(new THREE.SphereGeometry(R, 20, 14), matiere({ map: cuir, vertexColors: false, brut: 0.5 })), taches = new THREE.Mesh(new THREE.CircleGeometry(R * 1.1, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); scene.add(ballon, taches);
   const b = { x: 20, y: SOL + R, z: 0, vx: 0, vy: 0, vz: 0 }, etat = { buts: 0, fete: 0, attente: 0 }, axe = new THREE.Vector3(), rot = new THREE.Quaternion(), poseBallon = () => Object.assign(b, { x: 20, y: SOL + R, z: 0, vx: 0, vy: 0, vz: 0 });
   const g = ch.finir(scene), foule = g.children.find((m) => m.isInstancedMesh && m.count === 1500), anime = ch.anime;
   const points = [{ get x() { return b.x; }, get z() { return b.z; }, r: 2.6, texte: "⚽ Tirer !", fait: (cam) => { const v = cam.getWorldDirection(axe), n = Math.hypot(v.x, v.z) || 1; b.vx = v.x / n * 21; b.vz = v.z / n * 21; b.vy = 2.2 + Math.max(0, v.y) * 14; } },

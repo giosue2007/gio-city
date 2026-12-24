@@ -14,6 +14,11 @@ la banque et son coffre, la pelouse du stade. On peut aussi monter dans la grand
 Et aussi : une voiture et un bateau à conduire (`conduite.js`), 30 pièces, 8 missions et une petite carte (`jeu.js`),
 la neige, le sapin et les feux d'artifice (`hiver.js`).
 
+Le quartier des loisirs (`quartiers/loisirs.js`, `lieux.js`) : Gio Ciné et ses films tournés en direct dans la ville,
+Gio Market et sa liste de courses, Gio Shop et ses couleurs de voiture.
+
+Trois qualités d'image : Fluide, Belle et Ultra (`realisme.js`), et un bouton qui fait une photo de 7168 × 4032 points.
+
 ## Lancer
 
 ```bash

@@ -23,6 +23,12 @@ class Fichiers(unittest.TestCase):
             for chemin in re.findall(r'from "(\.[^"]+)"', f.read_text(encoding="utf-8")):
                 self.assertTrue((f.parent / chemin).resolve().is_file(), f"{f.name} : {chemin}")
 
+    def test_les_effets_ultra_sont_la(self):
+        dossier = SITE / "vendor" / "jsm"
+        for f in dossier.rglob("*.js"):
+            for chemin in re.findall(r"from '(\.[^']+)'", f.read_text(encoding="utf-8")):
+                self.assertTrue((f.parent / chemin).resolve().is_file(), f"{f.name} : {chemin}")
+
     def test_rien_ne_vient_d_internet(self):
         page = (SITE / "index.html").read_text(encoding="utf-8")
         self.assertNotRegex(page, r'(src|href)="(https?:)?//')

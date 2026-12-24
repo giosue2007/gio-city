@@ -4,7 +4,7 @@ import { hasard, modele, nuit } from "./kit.js";
 
 export function cielVivant(scene, matieres, temps) {
   const r = hasard(202), o = new THREE.Object3D(), c = new THREE.Color();
-  const repete = (geo, n, mat = matieres.uni) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; scene.add(m); return m; };
+  const repete = (geo, n, mat = matieres.uni) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = false; scene.add(m); return m; };
 
   const boule = (s, y) => new THREE.SphereGeometry(s, 9, 7).scale(1.5, 0.62, 1).translate(0, y, 0);
   const nuages = repete(modele([[boule(16, 0), "#ffffff", 0, 0, 0], [boule(12, 2), "#ffffff", 19, 0, 4], [boule(11, 1), "#ffffff", -18, 0, -3], [boule(10, 7), "#ffffff", 5, 0, 0]]), 16, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.35, fog: false }));
@@ -20,6 +20,7 @@ export function cielVivant(scene, matieres, temps) {
   const mouettes = repete(modele([[aile(1), "#ffffff", 0, 0, 0], [aile(-1), "#ffffff", 0, 0, 0]]), 26);
   const V = Array.from({ length: 26 }, (_, i) => ({ x: i < 14 ? r.entre(470, 640) : r.entre(-150, 160), z: i < 14 ? r.entre(-130, 130) : r.entre(480, 620), y: r.entre(22, 48), d: r.entre(14, 46), v: r.entre(0.12, 0.3), a: r() * 6 }));
 
+  nuages.visible = false;                              // les vrais nuages sont dessinés dans le ciel (realisme.js)
   return () => {
     const t = temps.value; nuages.material.color.setScalar(1 - 0.85 * nuit.value); nuages.material.emissiveIntensity = 0.35 * (1 - nuit.value) + 0.01;
     o.rotation.set(0, 0, 0);

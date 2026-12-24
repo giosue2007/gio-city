@@ -60,6 +60,8 @@ dialog button { background: var(--mer); color: #fff; width: 100%; font-weight: 7
 .dedans #portes, .dedans #vues { display: none; }
 #rideau { position: fixed; inset: 0; background: #0a2833; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 4; } #rideau.ferme { opacity: 1; }
 
+#choix { display: grid; gap: 8px; margin-bottom: 10px; } #choix button { display: grid; text-align: left; background: #dcf0f5; color: var(--encre); padding: 12px 14px; } #choix button[aria-pressed="true"] { background: var(--or); } #choix span { font-weight: 500; font-size: 14px; }
+#cliche img { width: 100%; border-radius: 10px; display: block; margin-bottom: 10px; } #cliche img[hidden], #cliche-lien[hidden] { display: none; } #cliche-lien { display: block; text-align: center; padding: 12px; margin-bottom: 8px; border-radius: 12px; background: #c93a25; color: #fff; font-weight: 800; text-decoration: none; }
 /* le jeu : compteur, neige, petite carte */
 #haut { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 6px; z-index: 1; }
 #haut button { font: inherit; color: var(--encre); border: 0; border-radius: 12px; min-height: 44px; padding: 8px 14px; background: rgba(255, 250, 240, .94); box-shadow: 0 4px 14px rgba(10, 40, 55, .25); cursor: pointer; white-space: nowrap; }
@@ -74,8 +76,9 @@ dialog button { background: var(--mer); color: #fff; width: 100%; font-weight: 7
 .petit { font-size: 14px; } .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 #missions .deux button { background: #dcf0f5; color: var(--encre); font-size: 14px; padding: 10px 8px; }
 
+@media (max-width: 1240px) { #lieu, #vitesse { top: 68px; } #toast { top: 124px; } }
 @media (max-width: 620px) {
-  #carte { width: 128px; } #haut { flex-direction: column; align-items: flex-start; } #haut button { padding: 8px 11px; font-size: 14px; } #vitesse { font-size: 16px; padding: 8px 12px; top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 140px); } #toast { top: 118px; font-size: 16px; } #lieu { top: 112px; font-size: 15px; }
+  #carte { width: 128px; } #haut { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: flex-start; } #haut button { padding: 8px 11px; font-size: 14px; } #vitesse { font-size: 16px; padding: 8px 12px; top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 140px); } #toast { top: 118px; font-size: 16px; } #lieu { top: 112px; font-size: 15px; }
   #agir { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px); font-size: 16px; } .a-pied #agir { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 146px); }
   .barre button { padding: 8px 9px; font-size: 14px; }
   #pave { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px); }

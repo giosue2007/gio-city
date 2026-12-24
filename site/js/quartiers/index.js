@@ -12,6 +12,7 @@ import { centre } from "./centre.js";
 import { commerces } from "./commerces.js";
 import { port } from "./port.js";
 import { plage } from "./plage.js";
+import { loisirs } from "./loisirs.js";
 
 export const CASE = 400;
-export const QUARTIERS = [centre, commerces, port, plage];
+export const QUARTIERS = [centre, loisirs, commerces, port, plage];

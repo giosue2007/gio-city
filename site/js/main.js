@@ -1,7 +1,7 @@
 // Gio City : la scène, la lumière, la caméra, et les clics qui ouvrent tes sites.
 import * as THREE from "three";
 import { OrbitControls } from "../vendor/jsm/OrbitControls.js";
-import { chargerPolice, Chantier, creerMatieres, neige, nuit } from "./kit.js";
+import { brume, chargerPolice, Chantier, creerMatieres, detail, neige, nuit } from "./kit.js";
 import { Circulation } from "./circulation.js";
 import { creerTerrain } from "./terrain.js";
 import { cielVivant } from "./ciel.js";
@@ -10,6 +10,7 @@ import { creerInterieurs } from "./interieurs.js";
 import { creerConduite } from "./conduite.js";
 import { creerHiver } from "./hiver.js";
 import { creerJeu } from "./jeu.js";
+import { creerCiel, creerEffets, creerReflets, photo7K } from "./realisme.js";
 import { CASE, QUARTIERS } from "./quartiers/index.js";
 
 const $ = (s) => document.querySelector(s);
@@ -17,6 +18,11 @@ const OPTIONS = new URLSearchParams(location.search);
 const CALME = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SUR_PC = ["127.0.0.1", "localhost"].includes(location.hostname);      // sinon : la ville est vue en ligne, sans tes sites
 const temps = { value: 0 };
+// la qualité : « fluide » (vieux PC), « belle » (normale) ou « ultra » (bonne carte graphique)
+const QUALITES = { fluide: "🚀 Fluide", belle: "✨ Belle", ultra: "💎 Ultra" };
+let QUALITE = "belle"; try { QUALITE = localStorage.getItem("giocity-qualite") || QUALITE; } catch { /* rien */ }
+if (OPTIONS.has("qualite")) QUALITE = OPTIONS.get("qualite"); if (!QUALITES[QUALITE]) QUALITE = "belle";
+const BELLE = QUALITE !== "fluide", ULTRA = QUALITE === "ultra";
 
 async function demarrer() {
   const [sites] = await Promise.all([fetch("sites.json").then((r) => r.json()), chargerPolice()]);
@@ -24,16 +30,15 @@ async function demarrer() {
 
   // ---------------------------------------------------------------- le moteur
   const toileVille = $("#ville");
-  const rendu = new THREE.WebGLRenderer({ canvas: toileVille, antialias: true, powerPreference: "high-performance" });
-  rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.12;
+  const rendu = new THREE.WebGLRenderer({ canvas: toileVille, antialias: !ULTRA, powerPreference: "high-performance" });
+  rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = BELLE ? 0.92 : 1.05;
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
   rendu.shadowMap.autoUpdate = false;                    // la ville ne bouge pas : une seule fois suffit
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 2, 4000);
-  scene.fog = new THREE.Fog(0xbfe0ec, 600, 2600);
 
   // ---------------------------------------------------------------- construire les quartiers
-  const matieres = creerMatieres(), circulation = new Circulation(scene, matieres);
+  const matieres = creerMatieres(QUALITE), circulation = new Circulation(scene, matieres);
   const ville = { temps, circulation, origine: (q) => [q.case[0] * CASE, q.case[1] * CASE],
     voisin: (q, dx, dz) => QUARTIERS.some((v) => v.case[0] === q.case[0] + dx && v.case[1] === q.case[1] + dz) };
   const anime = [], cliquables = [], solides = [], ponts = [], montures = [], groupes = [];
@@ -47,32 +52,18 @@ async function demarrer() {
   circulation.finir();
 
   // ---------------------------------------------------------------- la côte, la mer, le ciel
-  const { auBord, zone } = creerTerrain(scene, QUARTIERS, ville, temps, matieres.uni);
+  const HAUT = [new THREE.Color(0.075, 0.24, 0.62), new THREE.Color(0.004, 0.009, 0.028)], BAS = [new THREE.Color(0.56, 0.74, 0.9), new THREE.Color(0.022, 0.042, 0.1)];
+  const { ciel, u: cielU } = creerCiel(temps); scene.add(ciel);
+  const { auBord, zone } = creerTerrain(scene, QUARTIERS, ville, temps, matieres.uni, cielU);
   anime.push(cielVivant(scene, matieres, temps));
-
-  const HAUT = [new THREE.Color("#3f9fd8"), new THREE.Color("#040b1e")], BAS = [new THREE.Color("#cfeaf2"), new THREE.Color("#1b2f55")];
-  const cielU = { haut: { value: new THREE.Color() }, bas: { value: scene.fog.color }, n: nuit };
-  const ciel = new THREE.Mesh(new THREE.SphereGeometry(3200, 24, 12), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: cielU,
-    vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: `varying vec3 d; uniform vec3 haut, bas; uniform float n;
-      float h(vec3 p){ return fract(sin(dot(p, vec3(12.99, 78.23, 37.71))) * 43758.5); }
-      void main(){ vec3 v = normalize(d); vec3 c = mix(bas, haut, smoothstep(0., .55, v.y));
-        vec3 k = v * 160., g = floor(k); float e = step(.996, h(g)) * smoothstep(.45, .1, length(fract(k) - .5));
-        c += e * n * smoothstep(.02, .2, v.y);
-        gl_FragColor = vec4(c, 1.);
-        #include <colorspace_fragment>
-      }`,
-  }));
-  ciel.renderOrder = -1; scene.add(ciel);
 
   // ---------------------------------------------------------------- le soleil (et la lune)
   const dome = new THREE.HemisphereLight(), soleil = new THREE.DirectionalLight();
-  soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -0.0006; soleil.shadow.normalBias = 0.5;
+  soleil.castShadow = true; soleil.shadow.mapSize.setScalar(ULTRA ? 4096 : 2048); soleil.shadow.bias = -0.0006; soleil.shadow.normalBias = 0.3;
   // l'ombre suit la caméra : nette de près, large de loin. On la refait seulement quand il faut.
   const ombre = { x: 1e9, z: 0, e: 0 };
   function suivreOmbre() {
-    const loin = camera.position.distanceTo(manettes.target), e = loin < 260 ? 260 : loin < 520 ? 460 : 860, c = manettes.target;
+    const loin = camera.position.distanceTo(manettes.target), e = promenade.actif && !promenade.engin ? 120 : loin < 260 ? 260 : loin < 520 ? 460 : 860, c = manettes.target;
     if (e === ombre.e && Math.hypot(c.x - ombre.x, c.z - ombre.z) < e * 0.16) return;
     Object.assign(ombre, { x: c.x, z: c.z, e }); const k = e / 260;
     soleil.target.position.set(c.x, 0, c.z); soleil.position.set(c.x - 190 * k, 260 * k, c.z + 170 * k); soleil.target.updateMatrixWorld();
@@ -81,11 +72,12 @@ async function demarrer() {
   }
   scene.add(dome, soleil, soleil.target);
   const melange = (o, a, b, k) => o.set(a).lerp(teinte.set(b), k), teinte = new THREE.Color();
+  let refleter = null;
   function eclairer(n) {
     nuit.value = n; matieres.regler(n);
-    melange(soleil.color, "#fff0d2", "#8fa9ff", n); soleil.intensity = 3.1 - 2.5 * n;
-    melange(dome.color, "#e6f5ff", "#5a74b8", n); melange(dome.groundColor, "#d9b98c", "#20304f", n); dome.intensity = 1.55 - 0.75 * n;
-    scene.fog.color.copy(BAS[0]).lerp(BAS[1], n); cielU.haut.value.copy(HAUT[0]).lerp(HAUT[1], n);
+    melange(soleil.color, "#fff1d8", "#8fa9ff", n); soleil.intensity = (BELLE ? 4.4 : 3.1) * (1 - n) + (BELLE ? 0.55 : 0.6) * n;
+    melange(dome.color, "#dcecff", "#5a74b8", n); melange(dome.groundColor, "#c9b08c", "#20304f", n); dome.intensity = BELLE ? 0.55 - 0.1 * n : 1.55 - 0.75 * n;
+    brume.value.copy(BAS[0]).lerp(BAS[1], n); cielU.haut.value.copy(HAUT[0]).lerp(HAUT[1], n); if (refleter) scene.environment = refleter(n);
   }
 
   // ---------------------------------------------------------------- la caméra
@@ -125,8 +117,8 @@ async function demarrer() {
     for (const p of portes) p.lien.classList.toggle("ferme", etat[p.site.id] === false);
   }
   const portes = cliquables.map((c) => {
-    const site = sites.find((s) => s.id === c.site), lien = document.createElement("a");
-    lien.className = "porte"; if (SUR_PC) { lien.href = site.adresse; lien.target = "_blank"; lien.rel = "noopener"; } else { lien.href = "#"; lien.setAttribute("role", "button"); } lien.dataset.site = site.id;
+    const site = c.ici || sites.find((s) => s.id === c.site), lien = document.createElement("a");
+    lien.className = "porte"; if (SUR_PC && !c.ici) { lien.href = site.adresse; lien.target = "_blank"; lien.rel = "noopener"; } else { lien.href = "#"; lien.setAttribute("role", "button"); } lien.dataset.site = site.id;
     lien.innerHTML = "<b></b><span></span>"; lien.firstChild.textContent = site.nom; lien.lastChild.textContent = site.phrase;
     $("#portes").append(lien);
     const boite = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial());
@@ -134,7 +126,7 @@ async function demarrer() {
     boite.applyMatrix4(c.repere.clone().multiply(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion(), b.clone().sub(a).addScalar(1.5))));
     boite.updateMatrixWorld(); boite.matrixAutoUpdate = false;       // la zone à cliquer : jamais dessinée
     const p = { site, lien, boite, point: new THREE.Vector3(...c.etiquette).applyMatrix4(c.repere), milieu: new THREE.Vector3().applyMatrix4(c.repere), entree: new THREE.Vector3(c.porte[0], 0, c.porte[1]).applyMatrix4(c.repere) };
-    lien.addEventListener("click", (ev) => { if (!SUR_PC) { ev.preventDefault(); entrerDans(site.id); } else if (etat[site.id] === false) { ev.preventDefault(); expliquer(site); } });
+    lien.addEventListener("click", (ev) => { if (!SUR_PC || c.ici) { ev.preventDefault(); entrerDans(site.id); } else if (etat[site.id] === false) { ev.preventDefault(); expliquer(site); } });
     lien.addEventListener("pointerenter", () => survoler(p)); lien.addEventListener("pointerleave", () => survoler(null));
     lien.addEventListener("focus", () => survoler(p)); lien.addEventListener("blur", () => survoler(null));
     return p;
@@ -146,10 +138,11 @@ async function demarrer() {
   const promenade = creerPromenade({ camera, manettes, toile: toileVille, auBord, solides, ponts, arreterVol: () => { vol = null; }, quitterLieu });
 
   // ---------------------------------------------------------------- entrer dans les bâtiments, monter dans les manèges
-  const interieurs = creerInterieurs({ matieres, temps, ciel, soleil, dome });
+  const interieurs = creerInterieurs({ matieres, temps, ciel, soleil, dome, circulation, rendu, ville: scene, get reflets() { return scene.environment; }, neigeVille: () => (enNeige ? 1 : 0), renommer: (t) => { $("#lieu").textContent = t; },
+    annoncer: (t) => jeu.annoncer(t), reussir: (c) => jeu.reussir(c), acheter: (n) => jeu.acheter(n), aPeinture: (n) => jeu.aPeinture(n) });
   let lieu = null, offre = null;
   const conduite = creerConduite({ scene, matieres, camera, auBord, solides, ponts, circulation, temps });
-  const hiver = creerHiver({ scene, matieres, temps, camera, solides }), jeu = creerJeu({ scene, matieres, temps, auBord, ponts, zone, hiver });
+  const hiver = creerHiver({ scene, matieres, temps, camera, solides }), jeu = creerJeu({ scene, matieres, temps, auBord, ponts, zone, hiver, peinture: conduite.peinture });
   function conduire(e) { fondu(() => { promenade.conduire(conduite.piloter(e), e); direLieu(); }); }
   const agir = $("#agir"), rideau = $("#rideau");
   // un petit fondu au noir, le temps de changer de décor
@@ -157,9 +150,9 @@ async function demarrer() {
     if (CALME || OPTIONS.has("fixe")) { travail(); return; }
     rideau.classList.add("ferme"); setTimeout(() => { travail(); image(0); rideau.classList.remove("ferme"); }, 260);
   }
-  function entrerDans(id) { fondu(() => { lieu = interieurs.ouvrir(id); promenade.entrerLieu(lieu); direLieu(); rendu.shadowMap.needsUpdate = true; }); }
+  function entrerDans(id) { fondu(() => { lieu?.sortie?.(); lieu = interieurs.ouvrir(id); promenade.entrerLieu(lieu); direLieu(); rendu.shadowMap.needsUpdate = true; }); }
   function quitterLieu(tout = false) {
-    const f = () => { lieu = null; promenade.sortir(promenade.engin ? conduite.descendre(promenade.engin) : null); ombre.e = 0; direLieu(); };
+    const f = () => { lieu?.sortie?.(); lieu = null; promenade.sortir(promenade.engin ? conduite.descendre(promenade.engin) : null); ombre.e = 0; direLieu(); };
     if (tout === true) f(); else fondu(f);
   }
   function direLieu() { $("#lieu").textContent = lieu ? lieu.nom : ""; survoler(null); offre = null; agir.hidden = true; }
@@ -175,8 +168,8 @@ async function demarrer() {
     const p = camera.position; let mieux = null;
     const propose = (d, r, texte, cle, fait) => { if (d < r && (!mieux || d / r < mieux.d)) mieux = { d: d / r, texte, cle, fait }; };
     if (lieu) {
-      for (const q of lieu.points) if (!q.ouvre || SUR_PC) propose(Math.hypot(p.x - q.x, p.z - q.z), q.r, q.texte, q.texte, () => {
-        if (q.va) entrerDans(q.va); else if (q.ouvre) portes.find((x) => x.site.id === q.ouvre).lien.click(); else q.fait(camera);
+      for (const q of lieu.points) if ((!q.ouvre || SUR_PC) && (!q.si || q.si())) propose(Math.hypot(p.x - q.x, p.z - q.z), q.r, q.texte, q.texte, () => {
+        if (q.va) entrerDans(q.va); else if (q.ouvre) portes.find((x) => x.site.id === q.ouvre).lien.click(); else q.fait(camera, promenade);
       });
       return mieux;
     }
@@ -187,7 +180,7 @@ async function demarrer() {
     return mieux;
   }
   function proposer() {
-    const o = vol ? null : chercherOffre(); if (o?.cle !== offre?.cle) { agir.hidden = !o; if (o) agir.textContent = o.texte; } offre = o;
+    const o = vol ? null : chercherOffre(); if (o?.cle !== offre?.cle || lieu) { agir.hidden = !o; if (o) agir.textContent = o.texte; } offre = o;
   }
   agir.addEventListener("click", () => { agir.blur(); offre?.fait(); });
   addEventListener("keydown", (e) => { if (e.code === "KeyE" && !e.repeat && !e.ctrlKey && !e.metaKey && !document.querySelector("dialog[open]")) offre?.fait(); });
@@ -224,6 +217,7 @@ async function demarrer() {
   const direNuit = () => { bouton.setAttribute("aria-pressed", String(!!versNuit)); bouton.textContent = versNuit ? "☀️ Jour" : "🌙 Nuit"; document.body.classList.toggle("nuit", !!versNuit); };
   bouton.addEventListener("click", () => { versNuit = versNuit ? 0 : 1; direNuit(); try { localStorage.setItem("giocity-nuit", String(versNuit)); } catch { /* rien */ } });
   direNuit(); eclairer(versNuit);
+  if (BELLE) { refleter = creerReflets(rendu, ciel, cielU, (n) => { const r = refleter; refleter = null; eclairer(n); refleter = r; }); eclairer(versNuit); }
 
   // ---------------------------------------------------------------- la neige : en décembre et en janvier, elle est là toute seule
   const flocon = $("#neige"); let enNeige = [11, 0].includes(new Date().getMonth());
@@ -232,13 +226,30 @@ async function demarrer() {
   const direNeige = (vite) => { flocon.setAttribute("aria-pressed", String(enNeige)); flocon.textContent = enNeige ? "🌞 Été" : "❄️ Neige"; hiver.regler(enNeige, vite); rendu.shadowMap.needsUpdate = true; };
   flocon.addEventListener("click", () => { enNeige = !enNeige; direNeige(CALME); try { localStorage.setItem("giocity-neige", enNeige ? "1" : "0"); } catch { /* rien */ } });
   direNeige(true);
+  // ---------------------------------------------------------------- la qualité et la photo 7K
+  $("#qualite").textContent = QUALITES[QUALITE];
+  $("#choix").append(...[["fluide", "Pour un vieux PC : simple et rapide"], ["belle", "Conseillé : reflets, relief et vraie lumière"], ["ultra", "Pour un PC avec une bonne carte graphique"]].map(([q, texte]) => {
+    const b = document.createElement("button"), s = document.createElement("span"); b.type = "button"; b.dataset.qualite = q; b.append(QUALITES[q], s); s.textContent = texte; b.setAttribute("aria-pressed", String(q === QUALITE));
+    b.addEventListener("click", () => { try { localStorage.setItem("giocity-qualite", q); } catch { /* rien */ } location.reload(); }); return b;
+  }));
+  $("#qualite").addEventListener("click", () => $("#reglages").showModal());
+  let cliche = null;
+  $("#photo").addEventListener("click", async () => {
+    const t = $("#cliche-texte"), im = $("#cliche-image"), a = $("#cliche-lien"); im.hidden = a.hidden = true; t.textContent = "La photo se dessine…"; $("#cliche").showModal(); await new Promise((r) => setTimeout(r, 60));
+    try {
+      if (cliche) URL.revokeObjectURL(cliche); const n = neige.value; if (lieu && lieu.id !== "stade") neige.value = 0; let photo; try { photo = photo7K(rendu, lieu ? lieu.scene : scene, camera); } finally { neige.value = n; }
+      cliche = URL.createObjectURL(await photo); im.src = a.href = cliche; im.hidden = false; a.hidden = !SUR_PC; t.textContent = SUR_PC ? "7168 × 4032 points. Clique sur le bouton rouge pour la garder." : "7168 × 4032 points. Clic droit sur l'image, puis « Enregistrer l'image ».";
+    } catch (e) { console.error(e); t.textContent = "La photo n'a pas marché : ton PC manque peut-être de mémoire. Ferme des onglets et essaie encore."; }
+    taille();
+  });
   // un clic sur la petite carte : on y va
   $("#carte").addEventListener("click", (ev) => { if (promenade.monture) return; const [x, z] = jeu.surCarte(ev); promenade.quitter(); VUES.carte = { oeil: [x + 10, 62, z + 95], cible: [x, 0, z] }; voler("carte", 1.4); });
 
   // ---------------------------------------------------------------- la netteté s'adapte à ton PC
-  let nettete = Math.min(devicePixelRatio || 1, 1.5);
+  const effets = ULTRA ? await creerEffets(rendu, scene, camera) : null, dessiner = (s, c) => (effets ? effets.dessiner(s, c) : rendu.render(s, c));
+  let nettete = Math.min(devicePixelRatio || 1, ULTRA ? 2 : 1.5);
   function taille() {
-    const w = innerWidth, h = innerHeight; rendu.setPixelRatio(nettete); rendu.setSize(w, h, false);
+    const w = innerWidth, h = innerHeight; rendu.setPixelRatio(nettete); rendu.setSize(w, h, false); effets?.taille(w, h, nettete);
     camera.aspect = w / h; camera.fov = w < h ? 52 : 42; camera.updateProjectionMatrix();
     const c = $("#carte").getBoundingClientRect(); if (c.width) Object.assign(coins, { haut: $("#haut").getBoundingClientRect().right + 8, x: c.left - 8, y: c.bottom + 12 });
   }
@@ -251,7 +262,8 @@ async function demarrer() {
     if (ms - mesure.depuis < 2000) return;
     mesure.fps = mesure.images * 1000 / (ms - mesure.depuis); mesure.depuis = 0;
     if (mesure.fps < 48 && nettete > 0.7) { nettete = Math.max(0.7, nettete * 0.82); taille(); }
-    else if (mesure.fps < 26 && soleil.castShadow) soleil.castShadow = false;
+    else if (mesure.fps < 34 && detail.value) detail.value = 0;                       // d'abord on enlève le grain, puis les ombres
+    else if (mesure.fps < 26 && soleil.castShadow) { soleil.castShadow = false; if (BELLE) jeu.annoncer("Ça rame ? Clique sur « " + QUALITES[QUALITE] + " » et choisis « Fluide »"); }
     if (OPTIONS.has("mesure")) $("#mesure").textContent = `${Math.round(mesure.fps)} images/s · netteté ${nettete.toFixed(2)} · ${rendu.info.render.calls} dessins · ${Math.round(rendu.info.render.triangles / 1000)} k triangles`;
   }
 
@@ -267,7 +279,7 @@ async function demarrer() {
     if (lieu) {                                            // dedans : on ne dessine pas la ville
       const n = neige.value; if (lieu.id !== "stade") neige.value = 0;
       const p = camera.position; if (lieu.id === "stade" && lieu.etat.buts >= 3) jeu.reussir("buts"); if (lieu.id === "banque" && p.z < -13.5) jeu.reussir("coffre"); if (lieu.id === "suite" && p.z < -6.2) jeu.reussir("suite");
-      promenade.avance(dt); lieu.avance(dt, camera); proposer(); rendu.render(lieu.scene, camera); neige.value = n; return;
+      if (lieu.siege) camera.position.set(...lieu.siege); promenade.avance(dt); if (lieu.siege) camera.position.set(...lieu.siege); lieu.avance(dt, camera); proposer(); dessiner(lieu.scene, camera); neige.value = n; return;
     }
     circulation.avance(CALME ? 0 : dt, camera.position);
     if (vol) {
@@ -280,7 +292,7 @@ async function demarrer() {
     manettes.update(); if (camera.position.y < 3) camera.position.y = 3;
     }
     suivreOmbre();
-    for (const g of groupes) { const pres = Math.hypot(camera.position.x - g.x, camera.position.y, camera.position.z - g.z) < 560; for (const o of g.petits) o.visible = pres; }
+    for (const g of groupes) { const pres = Math.hypot(camera.position.x - g.x, camera.position.y, camera.position.z - g.z) < 430; for (const o of g.petits) o.visible = pres; }
     for (const f of anime) f();
     proposer();
     const engin = promenade.engin, pos = engin || (promenade.actif ? camera.position : manettes.target), vue2 = camera.getWorldDirection(regard);
@@ -303,11 +315,11 @@ async function demarrer() {
         p.lien.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
       }
     }
-    rendu.render(scene, camera);
+    dessiner(scene, camera);
   }
   image(0); document.body.classList.add("prete");
   demanderEtat(); setInterval(() => { if (!document.hidden) demanderEtat(); }, 5000);
-  window.gioCity = { image, conduite, hiver, jeu, conduire, neige, circulation, entrerDans, quitterLieu, montures, monterDans, agir: () => offre?.fait(), get offre() { return offre?.texte; }, get lieu() { return lieu; }, promenade, auBord, voler, camera, manettes, rendu, portes, etat, mesure };   // pour bricoler dans la console (F12)
+  window.gioCity = { image, scene, dessiner, photo7K, QUALITE, conduite, hiver, jeu, conduire, neige, circulation, entrerDans, quitterLieu, montures, monterDans, agir: () => offre?.fait(), get offre() { return offre?.texte; }, get lieu() { return lieu; }, promenade, auBord, voler, camera, manettes, rendu, portes, etat, mesure };   // pour bricoler dans la console (F12)
   if (OPTIONS.has("fixe")) return;
   let avant = performance.now(), debut = avant;
   rendu.setAnimationLoop((ms) => {
@@ -320,5 +332,9 @@ async function demarrer() {
 
 demarrer().catch((err) => {
   console.error(err);
+  if (BELLE) {                                           // trop dur pour ce PC : on essaiera plus simple la prochaine fois
+    try { localStorage.setItem("giocity-qualite", ULTRA ? "belle" : "fluide"); } catch { /* rien */ }
+    $("#chargement").innerHTML = "<b>Cette qualité est trop forte pour ce PC.</b><span>Recharge la page (F5) : la ville va s'ouvrir en plus simple.</span>"; return;
+  }
   $("#chargement").innerHTML = "<b>La ville ne peut pas s'afficher.</b><span>Essaie avec Chrome, Edge ou Firefox, et vérifie que « l'accélération graphique » est activée dans ses paramètres.</span>";
 });

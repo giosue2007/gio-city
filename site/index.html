@@ -24,6 +24,8 @@
   <div id="haut">
     <button type="button" id="compteur" aria-label="Voir les missions">🪙</button>
     <button type="button" id="neige" aria-pressed="false">❄️ Neige</button>
+    <button type="button" id="qualite" aria-label="Changer la qualité">✨ Belle</button>
+    <button type="button" id="photo" aria-label="Prendre une photo 7K">📷 7K</button>
   </div>
   <canvas id="carte" role="img" aria-label="Petite carte de la ville. Clique pour y aller."></canvas>
   <p id="lieu" role="status"></p>
@@ -37,9 +39,22 @@
   <dialog id="missions" aria-labelledby="missions-nom">
     <h2 id="missions-nom">Tes missions</h2>
     <ul id="liste"></ul>
-    <p class="petit">Les points jaunes de la carte sont les pièces. Il en faut trois en bateau.</p>
+    <p class="petit">Les points jaunes de la carte sont les pièces. Il en faut trois en bateau. Dépense-les au Gio Shop.</p>
     <div class="deux"><button type="button" id="feux">🎆 Feu d'artifice</button><button type="button" id="recommencer" class="clair">Recommencer</button></div>
     <form method="dialog"><button autofocus>Jouer</button></form>
+  </dialog>
+  <dialog id="reglages" aria-labelledby="reglages-nom">
+    <h2 id="reglages-nom">La qualité de l'image</h2>
+    <p>Plus c'est beau, plus ton PC travaille. La ville se recharge quand tu changes.</p>
+    <div id="choix"></div>
+    <form method="dialog"><button autofocus>Fermer</button></form>
+  </dialog>
+  <dialog id="cliche" aria-labelledby="cliche-nom">
+    <h2 id="cliche-nom">Ta photo 7K</h2>
+    <p id="cliche-texte" role="status"></p>
+    <img id="cliche-image" alt="La photo de Gio City" hidden>
+    <a id="cliche-lien" download="gio-city-7k.jpg" hidden>Enregistrer la photo</a>
+    <form method="dialog"><button autofocus>Fermer</button></form>
   </dialog>
   <dialog id="info" aria-labelledby="info-nom">
     <h2 id="info-nom"></h2>

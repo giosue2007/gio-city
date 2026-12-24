@@ -23,7 +23,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 SITE = ICI / "site"
 JOURNAUX = ICI / "journaux"
-VERSION = "1.4"
+VERSION = "1.5"
 
 
 def lire_sites():

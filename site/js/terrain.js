@@ -1,7 +1,7 @@
 // La côte : l'herbe, le sable et la mer se dessinent tout seuls autour des quartiers.
 // Pour chaque point, on calcule sa distance au bord de l'eau (moins que 0 = terre).
 import * as THREE from "three";
-import { nuit } from "./kit.js";
+import { matiereMer } from "./realisme.js";
 
 const HERBE = 18, RIVAGE = 58, NIVEAU = -1.4;         // en mètres après le bord des quartiers
 
@@ -11,7 +11,7 @@ const boite = ([x0, z0, x1, z1], x, z) => {
 };
 const plie = (h, a, b, u, v) => u + (v - u) * Math.min(1, Math.max(0, (h - a) / (b - a)));
 
-export function creerTerrain(scene, quartiers, ville, temps, matiere) {
+export function creerTerrain(scene, quartiers, ville, temps, matiere, cielU) {
   const rect = (cle, defaut) => quartiers.flatMap((q) => { const [ox, oz] = ville.origine(q); return (q[cle] || defaut).map(([a, b, c, d]) => [a + ox, b + oz, c + ox, d + oz]); });
   const terres = rect("terre", [[-200, -200, 200, 200]]), eaux = rect("eau", []), sables = rect("sable", []);
   const dTerre = (x, z) => { let m = 1e9; for (const t of terres) { const d = boite(t, x, z), h = Math.max(24 - Math.abs(m - d), 0) / 24; m = Math.min(m, d) - h * h * 6; } return m; };
@@ -43,23 +43,7 @@ export function creerTerrain(scene, quartiers, ville, temps, matiere) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) data[j * N + i] = THREE.DataUtils.toHalfFloat(auBord(b[0] - D + (i + 0.5) / N * w, b[1] - D + (j + 0.5) / N * h));
   const carte = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); carte.minFilter = carte.magFilter = THREE.LinearFilter; carte.needsUpdate = true;
 
-  const mer = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    uniforms: { t: temps, n: nuit, carte: { value: carte }, zone: { value: new THREE.Vector4(b[0] - D, b[1] - D, w, h) }, brume: { value: scene.fog.color } },
-    vertexShader: "varying vec3 p; void main(){ vec4 m = modelMatrix * vec4(position, 1.); p = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }",
-    fragmentShader: `varying vec3 p; uniform float t, n; uniform sampler2D carte; uniform vec4 zone; uniform vec3 brume;
-      void main(){ float d = texture2D(carte, (p.xz - zone.xy) / zone.zw).r;
-        float loin = length(p - cameraPosition), f = 1. - smoothstep(300., 1100., loin);
-        float v = sin(p.x * .09 + t * .9 + sin(p.z * .05)) + sin(p.z * .13 - t * 1.1 + sin(p.x * .07));
-        vec3 c = mix(vec3(.12, .62, .66), vec3(.02, .25, .42), smoothstep(0., 170., d));
-        c += v * .018 * f;
-        float ecume = smoothstep(.55, 1., sin(d * .33 - t * .8 + sin(p.x * .11 + p.z * .09) * .9)) * (1. - smoothstep(2., 26., d));
-        c = mix(c, vec3(.93, .98, .97), ecume * .7);
-        c = mix(c, c * vec3(.1, .17, .3), n);
-        c = mix(c, brume, smoothstep(600., 2600., loin));
-        gl_FragColor = vec4(c, 1.);
-        #include <colorspace_fragment>
-      }`,
-  }));
+  const mer = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), matiereMer(temps, carte, new THREE.Vector4(b[0] - D, b[1] - D, w, h), cielU));
   mer.position.y = NIVEAU; scene.add(mer);
   return { auBord, zone: new THREE.Box2(new THREE.Vector2(b[0], b[1]), new THREE.Vector2(b[2], b[3])) };
 }
