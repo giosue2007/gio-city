@@ -379,7 +379,7 @@ export class Chantier {
   constructor(matieres) {
     this.matieres = matieres; this.tas = {}; this.repetes = {}; this.repere = new THREE.Matrix4();
     this.anime = []; this.cliquables = []; this.objets = [];
-    this.montures = []; this.solides = []; this.ponts = [];          // pour la promenade à pied : les murs, et les pontons au-dessus de l'eau
+    this.maisons = []; this.montures = []; this.solides = []; this.ponts = [];          // pour la promenade à pied : les murs, et les pontons au-dessus de l'eau
   }
 
   // construit « dans » un repère décalé et tourné : pratique pour un bâtiment ou un quartier
@@ -449,6 +449,7 @@ export class Chantier {
     this.dans(x, z, ry, () => {
       this.solide(0, 0, w + 0.6, d + 0.6);
       const RDC = boutique ? 4.2 : 0.6, H = etages * 3.3, haut = RDC + H + 0.2, y0 = 0.2;
+      this.maisons.push({ repere: this.repere.clone(), w, d, h: haut + 1.5 });          // on peut entrer dedans (maisons.js)
       if (boutique) this.murs("boutique", w, RDC, d, y0, "#ffffff", 26, RDC, decale);
       else this.boite("uni", w + 0.2, RDC, d + 0.2, 0, y0, 0, "#cfc4b0");
       this.boite("uni", w + 0.5, 0.35, d + 0.5, 0, y0 + RDC - 0.2, 0, "#faf6ec");

@@ -76,7 +76,7 @@ export function pate(ch, x, z, w, d, mini, maxi, graine) {
 }
 
 // le jardin du sud-ouest : un bassin, un kiosque
-export function jardin(ch, x, z, large = 130) {
+export function jardin(ch, x, z, large = 130, vide = null) {
   const r = hasard(515); ch.ilot(x, z, large, 130, { bord: 6 });
   const L = large / 130;
   ch.dans(x, z, 0, () => {
@@ -89,6 +89,7 @@ export function jardin(ch, x, z, large = 130) {
     for (let i = 0; i < 64; i++) {
       const px = r.entre(-55, 55) * L, pz = r.entre(-55, 55);
       if (Math.hypot(px, pz) < 21 || Math.hypot(px - 35, pz) < 17 || Math.abs(Math.abs(px) - Math.abs(pz)) < 6.5) continue;
+      if (vide && px > vide[0] && px < vide[2] && pz > vide[1] && pz < vide[3]) continue;
       ch.pose(r.choix(["arbre", "arbre", "arbre", "cypres", "buisson", "fleurs"]), px, pz, { y: 0.3, ry: r() * 6, taille: r.entre(0.9, 1.5), teinte: "#f4ffe6" });
     }
     for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + 0.3; ch.pose("banc", Math.cos(a) * 15, Math.sin(a) * 15, { y: 0.35, ry: -a - Math.PI / 2 }); }

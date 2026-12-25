@@ -86,3 +86,26 @@ dialog button { background: var(--mer); color: #fff; width: 100%; font-weight: 7
   .porte span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* décorer : le panneau des meubles et la petite barre du meuble choisi */
+#decorer { background: #c93a25; color: #fff; font-weight: 800; flex: none; } .barre #decorer:hover { background: #a92d1b; } #decorer[hidden] { display: none; }
+.decore .barre, .decore #haut, .decore .aide, .decore #agir, .decore #lieu, .decore #pave { display: none !important; }
+#deco { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); width: 306px; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: rgba(255, 250, 240, .97); box-shadow: 0 8px 28px rgba(10, 40, 55, .32); z-index: 2; }
+#deco[hidden], #deco-outils[hidden], #deco button[hidden], #deco-outils button[hidden] { display: none; }
+#deco button, #deco-outils button { font: inherit; color: var(--encre); border: 0; border-radius: 11px; min-height: 44px; padding: 8px 11px; background: #dcf0f5; cursor: pointer; }
+#deco button:hover, #deco-outils button:hover { background: #c3e4ec; } #deco button:disabled { opacity: .45; cursor: default; }
+.deco-haut { display: flex; align-items: center; gap: 6px; } .deco-haut h2 { margin: 0; font-size: 19px; flex: 1; } #deco #deco-fini { background: var(--mer); color: #fff; font-weight: 800; } #deco #deco-fini:hover { background: #0b5068; }
+#deco-rayons { display: flex; flex-wrap: wrap; gap: 5px; } #deco #deco-rayons button { padding: 6px 9px; font-size: 13.5px; min-height: 38px; white-space: nowrap; }
+#deco button[aria-pressed="true"]:not(.pastille) { background: var(--or); }
+#deco-meubles { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 86px; gap: 6px; align-content: start; }
+#deco-meubles > button { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 5px 3px; background: #fff; box-shadow: inset 0 0 0 1px #e8dcc4; } #deco-meubles > button span { font-size: 29px; line-height: 1.15; } #deco-meubles > button b { font-size: 12.5px; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; text-align: center; }
+#deco-meubles.peinture { display: block; } #deco-meubles h3 { font-size: 14px; margin: 4px 0 7px; } .rang { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; padding: 2px; } #deco .choix { padding: 6px 11px; font-size: 14px; min-height: 40px; }
+#deco .pastille, #deco-outils .pastille { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(17, 48, 59, .35); flex: none; } #deco .pastille[aria-pressed="true"], #deco-outils .pastille[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--mer); }
+.deco-bas { display: flex; flex-wrap: wrap; gap: 6px; } .deco-bas button { flex: 1 1 auto; font-size: 14px; } #deco-vue { flex-basis: 100% !important; }
+#deco-outils { position: fixed; left: 330px; right: 12px; width: fit-content; margin: 0 auto; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; padding: 10px 14px; border-radius: 18px; background: rgba(255, 250, 240, .97); box-shadow: 0 8px 28px rgba(10, 40, 55, .32); z-index: 2; }
+#deco-choisi { font-size: 16px; white-space: nowrap; } .deco-actions { display: flex; gap: 5px; } #deco-gauche, #deco-droite { font-size: 21px !important; min-width: 46px; } #deco-outils #deco-enlever { background: #f8d9d2; color: #8f2413; } #deco-couleurs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+@media (max-width: 760px) {
+  #deco { left: 0; right: 0; bottom: 0; top: auto; width: auto; height: 43%; border-radius: 18px 18px 0 0; padding: 10px 12px max(10px, env(safe-area-inset-bottom)); gap: 7px; }
+  #deco-rayons { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; } #deco-meubles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); grid-auto-rows: 78px; } #deco-vue { flex-basis: auto !important; } .deco-bas { flex-wrap: nowrap; } .deco-bas button { font-size: 12.5px !important; padding: 6px !important; white-space: nowrap; }
+  #deco-outils { left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); bottom: auto; width: auto; padding: 8px 10px; gap: 6px 8px; } #deco-choisi { font-size: 14px; } #deco-outils .pastille { width: 27px; height: 27px; min-height: 27px; } #deco-outils button { padding: 6px 9px; font-size: 14px; min-height: 40px; }
+}

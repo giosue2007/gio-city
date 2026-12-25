@@ -1,4 +1,4 @@
-// Le jeu : 33 pièces d'or cachées, 11 missions, et la petite carte. Tout est gardé dans ton navigateur.
+// Le jeu : 33 pièces d'or cachées, 13 missions, et la petite carte. Tout est gardé dans ton navigateur.
 import * as THREE from "three";
 import { PEINTURES } from "./lieux.js";
 
@@ -12,7 +12,7 @@ const BOUEES = [[600, -40], [700, -100], [800, 0], [720, 110], [612, 84]], LIVRA
 const MISSIONS = [
   ["pieces10", "Trouve 10 pièces d'or", "🪙"], ["pieces", "Trouve les 33 pièces", "👑"], ["livraison", "Prends la voiture rouge et gare-la dans le rond vert, à la plage", "🚗"], ["bouees", "Pilote le bateau autour des 5 bouées rouges", "🚤"],
   ["buts", "Marque 3 buts au stade", "⚽"], ["coffre", "Entre dans le coffre de Gio Bank", "🏦"], ["suite", "Va sur le balcon de la suite 707", "🏨"], ["roue", "Monte dans la grande roue", "🎡"],
-  ["film", "Regarde un film au Gio Ciné", "🎬"], ["courses", "Fais les courses au Gio Market et paie à la caisse", "🛒"], ["achat", "Achète une couleur de voiture au Gio Shop", "🎨"],
+  ["film", "Regarde un film au Gio Ciné", "🎬"], ["courses", "Fais les courses au Gio Market et paie à la caisse", "🛒"], ["maison", "Décore une pièce : entre dans « Ma maison », puis 🛋️ Décorer", "🏠"], ["deco", "Ajoute 5 meubles dans la même maison", "🛋️"], ["achat", "Achète une couleur de voiture au Gio Shop", "🎨"],
 ];
 
 export function creerJeu({ scene, matieres, temps, auBord, ponts, zone, hiver, peinture }) {
@@ -60,7 +60,7 @@ export function creerJeu({ scene, matieres, temps, auBord, ponts, zone, hiver, p
     g.putImageData(im, 0, 0); g.strokeStyle = "#fffaf0"; g.lineWidth = 3.4; const ligne = (a, b, c, d) => { g.beginPath(); g.moveTo(px(a), pz(b)); g.lineTo(px(c), pz(d)); g.stroke(); };
     for (const x of [-460, -340, -60, 60, 340, 460]) ligne(x, -200, x, Math.abs(x) === 60 ? 346 : 200); for (const z of [-60, 60]) ligne(-600, z, 466, z); ligne(-600, 340, 200, 340); for (const x of [-460, -340]) ligne(x, 200, x, 346);
     g.strokeStyle = "#a9713f"; g.lineWidth = 2.4; ligne(0, 360, 0, 610);
-    g.font = "19px 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; for (const [s, x, z] of [["🏨", 0, -128], ["⚽", 131, 0], ["🏦", -531, -128], ["🎠", -400, 0], ["🎡", 0, 269], ["🎬", -531, 268], ["🛒", -400, 268], ["🛍️", -269, 268], ["⛲", 0, 0], ["⚓", 545, -60]]) g.fillText(s, px(x), pz(z)); }
+    g.font = "19px 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; for (const [s, x, z] of [["🏨", 0, -128], ["⚽", 131, 0], ["🏦", -531, -128], ["🎠", -400, 0], ["🎡", 0, 269], ["🎬", -531, 268], ["🛒", -400, 268], ["🛍️", -269, 268], ["⛲", 0, 0], ["⚓", 545, -60], ["🏠", 131, 306]]) g.fillText(s, px(x), pz(z)); }
   function dessinerCarte(x, z, a, engins) {
     const g = carte.getContext("2d"); g.drawImage(fond, 0, 0); const point = (X, Z, r, c) => { g.beginPath(); g.arc(px(X), pz(Z), r, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 1; g.strokeStyle = "rgba(20,40,50,.7)"; g.stroke(); };
     PIECES.forEach(([X, Z], i) => { if (!garde.pieces.includes(i)) point(X, Z, 3.6, "#ffc21f"); });

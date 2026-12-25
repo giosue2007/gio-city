@@ -8,6 +8,7 @@ import { cielVivant } from "./ciel.js";
 import { creerPromenade } from "./promenade.js";
 import { creerInterieurs } from "./interieurs.js";
 import { creerConduite } from "./conduite.js";
+import { creerDeco } from "./deco.js";
 import { creerHiver } from "./hiver.js";
 import { creerJeu } from "./jeu.js";
 import { creerCiel, creerEffets, creerReflets, photo7K } from "./realisme.js";
@@ -41,12 +42,12 @@ async function demarrer() {
   const matieres = creerMatieres(QUALITE), circulation = new Circulation(scene, matieres);
   const ville = { temps, circulation, origine: (q) => [q.case[0] * CASE, q.case[1] * CASE],
     voisin: (q, dx, dz) => QUARTIERS.some((v) => v.case[0] === q.case[0] + dx && v.case[1] === q.case[1] + dz) };
-  const anime = [], cliquables = [], solides = [], ponts = [], montures = [], groupes = [];
+  const anime = [], cliquables = [], solides = [], ponts = [], montures = [], maisons = [], groupes = [];
   for (const q of QUARTIERS) {
     const [x, z] = ville.origine(q), ch = new Chantier(matieres);
     ch.dans(x, z, 0, () => q.construire(ch, ville));
     const g = ch.finir(scene);
-    g.name = q.id; anime.push(...ch.anime); cliquables.push(...ch.cliquables); solides.push(...ch.solides); ponts.push(...ch.ponts); montures.push(...ch.montures);
+    g.name = q.id; anime.push(...ch.anime); cliquables.push(...ch.cliquables); solides.push(...ch.solides); ponts.push(...ch.ponts); montures.push(...ch.montures); maisons.push(...ch.maisons);
     const petits = []; g.traverse((o) => { if (o.userData.petit) petits.push(o); }); groupes.push({ x, z, petits });
   }
   circulation.finir();
@@ -75,8 +76,8 @@ async function demarrer() {
   let refleter = null;
   function eclairer(n) {
     nuit.value = n; matieres.regler(n);
-    melange(soleil.color, "#fff1d8", "#8fa9ff", n); soleil.intensity = (BELLE ? 4.4 : 3.1) * (1 - n) + (BELLE ? 0.55 : 0.6) * n;
-    melange(dome.color, "#dcecff", "#5a74b8", n); melange(dome.groundColor, "#c9b08c", "#20304f", n); dome.intensity = BELLE ? 0.55 - 0.1 * n : 1.55 - 0.75 * n;
+    melange(soleil.color, "#fff1d8", "#8fa9ff", n); soleil.intensity = (BELLE ? 4.4 : 3.1) * (1 - n) + (BELLE ? 1.7 : 1.1) * n;
+    melange(dome.color, "#dcecff", "#7f97d6", n); melange(dome.groundColor, "#c9b08c", "#6a5a5c", n); dome.intensity = BELLE ? 0.55 + 0.75 * n : 1.55 - 0.35 * n;
     brume.value.copy(BAS[0]).lerp(BAS[1], n); cielU.haut.value.copy(HAUT[0]).lerp(HAUT[1], n); if (refleter) scene.environment = refleter(n);
   }
 
@@ -94,6 +95,7 @@ async function demarrer() {
     const [x, z] = ville.origine(q), d = ([a, h, c]) => [a + x, h, c + z];
     q.vues.forEach((v, i) => vue(q.id + (i || ""), v.nom, d(v.oeil), d(v.cible)));
   }
+  barre.firstChild.after(barre.querySelector('[data-vue="plage2"]'));             // « Ma maison » juste après « Toute la ville »
   let vol = null;
   const etroit = () => Math.max(1, 1.25 / camera.aspect);           // téléphone debout : on recule
   function pose(v) {
@@ -141,18 +143,21 @@ async function demarrer() {
   const interieurs = creerInterieurs({ matieres, temps, ciel, soleil, dome, circulation, rendu, ville: scene, get reflets() { return scene.environment; }, neigeVille: () => (enNeige ? 1 : 0), renommer: (t) => { $("#lieu").textContent = t; },
     annoncer: (t) => jeu.annoncer(t), reussir: (c) => jeu.reussir(c), acheter: (n) => jeu.acheter(n), aPeinture: (n) => jeu.aPeinture(n) });
   let lieu = null, offre = null;
+  // toutes les maisons de la ville s'ouvrent : la numéro 1 est « Ma maison », les autres suivent
+  maisons.forEach((m, i) => { m.id = "maison-" + (i + 2); m.nom = `la maison n° ${i + 2}`; m.inverse = m.repere.clone().invert(); m.boite = new THREE.Box3(new THREE.Vector3(-m.w / 2, 0, -m.d / 2), new THREE.Vector3(m.w / 2, m.h, m.d / 2)); m.entree = new THREE.Vector3(0, 0, m.d / 2 + 1.5).applyMatrix4(m.repere); });
   const conduite = creerConduite({ scene, matieres, camera, auBord, solides, ponts, circulation, temps });
   const hiver = creerHiver({ scene, matieres, temps, camera, solides }), jeu = creerJeu({ scene, matieres, temps, auBord, ponts, zone, hiver, peinture: conduite.peinture });
   function conduire(e) { fondu(() => { promenade.conduire(conduite.piloter(e), e); direLieu(); }); }
+  const deco = creerDeco({ camera, manettes, toile: toileVille, promenade, rendu, matieres: () => interieurs.dedans, annoncer: (t) => jeu.annoncer(t), reussir: (c) => jeu.reussir(c) });
   const agir = $("#agir"), rideau = $("#rideau");
   // un petit fondu au noir, le temps de changer de décor
   function fondu(travail) {
     if (CALME || OPTIONS.has("fixe")) { travail(); return; }
     rideau.classList.add("ferme"); setTimeout(() => { travail(); image(0); rideau.classList.remove("ferme"); }, 260);
   }
-  function entrerDans(id) { fondu(() => { lieu?.sortie?.(); lieu = interieurs.ouvrir(id); promenade.entrerLieu(lieu); direLieu(); rendu.shadowMap.needsUpdate = true; }); }
+  function entrerDans(id) { fondu(() => { lieu?.sortie?.(); deco.finir(); lieu = interieurs.ouvrir(id); promenade.entrerLieu(lieu); deco.attacher(lieu); promenade.degager(); direLieu(); rendu.shadowMap.needsUpdate = true; }); }
   function quitterLieu(tout = false) {
-    const f = () => { lieu?.sortie?.(); lieu = null; promenade.sortir(promenade.engin ? conduite.descendre(promenade.engin) : null); ombre.e = 0; direLieu(); };
+    const f = () => { lieu?.sortie?.(); deco.attacher(null); lieu = null; promenade.sortir(promenade.engin ? conduite.descendre(promenade.engin) : null); ombre.e = 0; direLieu(); };
     if (tout === true) f(); else fondu(f);
   }
   function direLieu() { $("#lieu").textContent = lieu ? lieu.nom : ""; survoler(null); offre = null; agir.hidden = true; }
@@ -164,17 +169,18 @@ async function demarrer() {
   }
   // ce qu'on peut faire ici : le bouton le plus proche
   function chercherOffre() {
-    if (promenade.monture) return null;
+    if (promenade.monture || deco.actif) return null;
     const p = camera.position; let mieux = null;
     const propose = (d, r, texte, cle, fait) => { if (d < r && (!mieux || d / r < mieux.d)) mieux = { d: d / r, texte, cle, fait }; };
     if (lieu) {
       for (const q of lieu.points) if ((!q.ouvre || SUR_PC) && (!q.si || q.si())) propose(Math.hypot(p.x - q.x, p.z - q.z), q.r, q.texte, q.texte, () => {
-        if (q.va) entrerDans(q.va); else if (q.ouvre) portes.find((x) => x.site.id === q.ouvre).lien.click(); else q.fait(camera, promenade);
+        if (q.sort) quitterLieu(); else if (q.va) entrerDans(q.va); else if (q.ouvre) portes.find((x) => x.site.id === q.ouvre).lien.click(); else q.fait(camera, promenade);
       });
       return mieux;
     }
     const c = promenade.actif ? p : manettes.target, loin = !promenade.actif && camera.position.distanceTo(manettes.target) > 260 * Math.min(1.9, etroit()); if (loin) return null;
     for (const q of portes) { const o = promenade.actif ? q.entree : q.milieu; propose(Math.hypot(c.x - o.x, c.z - o.z), promenade.actif ? 18 : 60, `🚪 Entrer dans ${q.site.nom}`, q.site.id, () => entrerDans(q.site.id)); }
+    if (promenade.actif) for (const m of maisons) propose(Math.hypot(c.x - m.entree.x, c.z - m.entree.z), 5, `🚪 Entrer dans ${m.nom}`, m.id, () => entrerDans(m.id));
     for (const m of montures) { const e = m.repere.elements; propose(Math.hypot(c.x - e[12], c.z - e[14]), promenade.actif ? m.rayon : 40, m.nom, m.nom, () => { monterDans(m); if (m.nom.includes("roue")) jeu.reussir("roue"); }); }
     for (const e of conduite.engins) propose(Math.hypot(c.x - e.x, c.z - e.z), e.rayon[promenade.actif ? 0 : 1], e.nom, e.id, () => conduire(e));
     return mieux;
@@ -191,7 +197,7 @@ async function demarrer() {
     dessus = p; toileVille.style.cursor = p ? "pointer" : "";
     if (p) p.lien.classList.add("vise");
   }
-  const rayon = new THREE.Raycaster(), souris = new THREE.Vector2();
+  const rayon = new THREE.Raycaster(), souris = new THREE.Vector2(), trait = new THREE.Ray(), touche = new THREE.Vector3();
   function viser(ev) {
     if (lieu || promenade.monture) return null;
     const r = toileVille.getBoundingClientRect();
@@ -199,15 +205,17 @@ async function demarrer() {
     rayon.setFromCamera(souris, camera);
     const t = portes.map((p) => [p, rayon.ray.intersectBox(new THREE.Box3().setFromObject(p.boite), new THREE.Vector3())]).filter((x) => x[1]);
     t.sort((x, y) => x[1].distanceTo(camera.position) - y[1].distanceTo(camera.position));
-    return t.length ? t[0][0] : null;
+    const devant = t.length ? t[0][1].distanceTo(camera.position) : 1e9; let mieux = null;                  // une maison devant ? c'est elle qu'on choisit
+    for (const m of maisons) { trait.copy(rayon.ray).applyMatrix4(m.inverse); const p = trait.intersectBox(m.boite, touche); if (p) { const d = p.applyMatrix4(m.repere).distanceTo(camera.position); if (d < devant && d < 700 && (!mieux || d < mieux.d)) mieux = { d, m }; } }
+    if (mieux) return { maison: mieux.m }; return t.length ? t[0][0] : null;
   }
   let appui = null;
-  toileVille.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse" && !ev.buttons) survoler(viser(ev)); });
+  toileVille.addEventListener("pointermove", (ev) => { if (ev.pointerType !== "mouse" || ev.buttons || lieu) return; const p = viser(ev); survoler(p?.lien ? p : null); if (p?.maison) toileVille.style.cursor = "pointer"; else if (!p) toileVille.style.cursor = ""; });
   toileVille.addEventListener("pointerleave", () => survoler(null));
   toileVille.addEventListener("pointerdown", (ev) => { appui = { x: ev.clientX, y: ev.clientY, t: performance.now(), b: ev.button, seul: ev.isPrimary }; });
   toileVille.addEventListener("click", (ev) => {        // un vrai clic, pas un glissé
     if (!appui || appui.b !== 0 || !appui.seul || Math.hypot(ev.clientX - appui.x, ev.clientY - appui.y) > 6 || performance.now() - appui.t > 600) return;
-    const p = viser(ev); if (p) p.lien.click();
+    const p = viser(ev); if (p?.maison) entrerDans(p.maison.id); else if (p) p.lien.click();
   });
 
   // ---------------------------------------------------------------- jour / nuit
@@ -274,12 +282,13 @@ async function demarrer() {
   if (VUES[OPTIONS.get("vue")]) { const v = pose(VUES[OPTIONS.get("vue")]); vol = null; camera.position.copy(v.o); manettes.target.copy(v.c); }
 
   function image(dt) {
+    ciel.position.copy(camera.position);                   // le ciel nous suit : jamais de trou noir au loin
     if (!CALME) temps.value += dt;
     if (nuit.value !== versNuit) { const d = versNuit - nuit.value; eclairer(CALME || Math.abs(d) < 0.01 ? versNuit : nuit.value + Math.sign(d) * Math.min(Math.abs(d), dt / 1.4)); }
     if (lieu) {                                            // dedans : on ne dessine pas la ville
       const n = neige.value; if (lieu.id !== "stade") neige.value = 0;
       const p = camera.position; if (lieu.id === "stade" && lieu.etat.buts >= 3) jeu.reussir("buts"); if (lieu.id === "banque" && p.z < -13.5) jeu.reussir("coffre"); if (lieu.id === "suite" && p.z < -6.2) jeu.reussir("suite");
-      if (lieu.siege) camera.position.set(...lieu.siege); promenade.avance(dt); if (lieu.siege) camera.position.set(...lieu.siege); lieu.avance(dt, camera); proposer(); dessiner(lieu.scene, camera); neige.value = n; return;
+      if (lieu.siege) camera.position.set(...lieu.siege); promenade.avance(dt); if (lieu.siege) camera.position.set(...lieu.siege); lieu.avance(dt, camera); proposer(); if (deco.maquette) manettes.update(); dessiner(lieu.scene, camera); neige.value = n; return;
     }
     circulation.avance(CALME ? 0 : dt, camera.position);
     if (vol) {
@@ -319,7 +328,7 @@ async function demarrer() {
   }
   image(0); document.body.classList.add("prete");
   demanderEtat(); setInterval(() => { if (!document.hidden) demanderEtat(); }, 5000);
-  window.gioCity = { image, scene, dessiner, photo7K, QUALITE, conduite, hiver, jeu, conduire, neige, circulation, entrerDans, quitterLieu, montures, monterDans, agir: () => offre?.fait(), get offre() { return offre?.texte; }, get lieu() { return lieu; }, promenade, auBord, voler, camera, manettes, rendu, portes, etat, mesure };   // pour bricoler dans la console (F12)
+  window.gioCity = { deco, maisons, image, scene, dessiner, photo7K, QUALITE, conduite, hiver, jeu, conduire, neige, circulation, entrerDans, quitterLieu, montures, monterDans, agir: () => offre?.fait(), get offre() { return offre?.texte; }, get lieu() { return lieu; }, promenade, auBord, voler, camera, manettes, rendu, portes, etat, mesure };   // pour bricoler dans la console (F12)
   if (OPTIONS.has("fixe")) return;
   let avant = performance.now(), debut = avant;
   rendu.setAnimationLoop((ms) => {

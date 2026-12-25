@@ -35,6 +35,8 @@ export function creerPromenade({ camera, manettes, toile, auBord, solides, ponts
     etat.engin = null; etat.lieu = etat.monture = etat.avant = null; etat.touches.clear();
     etat.actif = v.actif; manettes.enabled = !v.actif; camera.position.copy(v.p); manettes.target.copy(v.c); etat.angle = v.angle; etat.pente = 0.04; dire();
   }
+  // si un meuble est posé là où on est : on se met juste à côté
+  function degager() { const p = camera.position, cx = p.x, cz = p.z; let x = cx, z = cz; for (let k = 0; k < 900 && !libre(x, z); k++) { const a = k * 2.4, d = 0.2 * Math.sqrt(k); x = cx + Math.cos(a) * d; z = cz + Math.sin(a) * d; } if (libre(x, z)) { p.x = x; p.z = z; } }
   function dire() {
     camera.near = etat.actif ? (etat.lieu ? 0.08 : 0.4) : 2; camera.updateProjectionMatrix(); const special = etat.lieu || etat.monture;
     bouton.textContent = etat.lieu ? "🚪 Sortir" : etat.monture ? "⬇️ Descendre" : etat.actif ? "🚁 Survoler" : "🚶 Marcher"; bouton.setAttribute("aria-pressed", String(etat.actif)); document.body.classList.toggle("a-pied", etat.actif && (!etat.monture || !!etat.engin)); document.body.classList.toggle("conduit", !!etat.engin); document.body.classList.toggle("dedans", !!special);
@@ -45,7 +47,7 @@ export function creerPromenade({ camera, manettes, toile, auBord, solides, ponts
 
   const TOUCHES = { ArrowUp: "av", ArrowDown: "ar", ArrowLeft: "tg", ArrowRight: "td", KeyW: "av", KeyS: "ar", KeyA: "g", KeyD: "d", ShiftLeft: "vite", ShiftRight: "vite" };   // KeyW = la touche Z d'un clavier français
   addEventListener("keydown", (e) => {
-    if (!etat.actif || document.querySelector("dialog[open]")) return;
+    if (!etat.actif || etat.maquette || document.querySelector("dialog[open]")) return;
     if (e.key === "Escape") { if (etat.avant) quitterLieu(); else quitter(); return; }
     if (TOUCHES[e.code] && !e.ctrlKey && !e.metaKey) { etat.touches.add(TOUCHES[e.code]); if (e.code.startsWith("Arrow")) e.preventDefault(); }
   });
@@ -56,7 +58,7 @@ export function creerPromenade({ camera, manettes, toile, auBord, solides, ponts
     b.addEventListener("contextmenu", (e) => e.preventDefault());
   }
   let prise = null;
-  toile.addEventListener("pointerdown", (e) => { if (etat.actif) prise = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  toile.addEventListener("pointerdown", (e) => { if (etat.actif && !etat.maquette) prise = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   toile.addEventListener("pointermove", (e) => {
     if (!prise || e.pointerId !== prise.id || !etat.actif) return;
     if (etat.engin) { etat.regard.tenu = true; etat.regard.angle += (e.clientX - prise.x) * -0.006; etat.regard.pente = Math.max(-0.9, Math.min(0.45, etat.regard.pente - (e.clientY - prise.y) * 0.004)); prise.x = e.clientX; prise.y = e.clientY; return; }
@@ -65,8 +67,9 @@ export function creerPromenade({ camera, manettes, toile, auBord, solides, ponts
   for (const f of ["pointerup", "pointercancel"]) addEventListener(f, () => { prise = null; etat.regard.tenu = false; });
 
   return {
-    get actif() { return etat.actif; }, entrer, quitter, libre, entrerLieu, monter, conduire, sortir, etat, get engin() { return etat.engin; }, get monture() { return etat.monture; },
+    get actif() { return etat.actif; }, entrer, quitter, libre, entrerLieu, degager, monter, conduire, sortir, etat, get engin() { return etat.engin; }, get monture() { return etat.monture; },
     avance(dt) {
+      if (etat.maquette) return;
       const t = etat.touches, k = (a) => (t.has(a) ? 1 : 0), v = (etat.lieu ? (t.has("vite") ? 8 : 3.8) : t.has("vite") ? 15 : 6) * dt;
       if (etat.engin) { etat.monture(dt, t, etat.regard); manettes.target.set(etat.engin.x, 0, etat.engin.z); return; }
       etat.angle += (k("tg") - k("td")) * 1.7 * dt;

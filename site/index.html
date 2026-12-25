@@ -18,6 +18,7 @@
   <div id="portes"></div>
   <nav class="barre" aria-label="Se déplacer dans la ville">
     <div id="vues"></div>
+    <button type="button" id="decorer" hidden>🛋️ Décorer</button>
     <button type="button" id="marcher" aria-pressed="false">🚶 Marcher</button>
     <button type="button" id="nuit" aria-pressed="false">🌙 Nuit</button>
   </nav>
@@ -32,6 +33,17 @@
   <p id="vitesse"></p>
   <p id="toast" role="status"></p>
   <button type="button" id="agir" hidden></button>
+  <section id="deco" aria-labelledby="deco-nom" hidden>
+    <div class="deco-haut"><h2 id="deco-nom">🛋️ Décorer</h2><button type="button" id="deco-defaire" title="Annuler" aria-label="Annuler le dernier changement">↩️</button><button type="button" id="deco-fini">✔ Fini</button></div>
+    <div id="deco-rayons" role="group" aria-label="Choisir un rayon"></div>
+    <div id="deco-meubles"></div>
+    <div class="deco-bas"><button type="button" id="deco-vue">👀 À hauteur des yeux</button><button type="button" id="deco-remettre">Remettre</button><button type="button" id="deco-vider">Tout vider</button></div>
+  </section>
+  <div id="deco-outils" role="group" aria-label="Le meuble choisi" hidden>
+    <b id="deco-choisi"></b>
+    <div class="deco-actions"><button type="button" id="deco-gauche" title="Tourner" aria-label="Tourner à gauche">↺</button><button type="button" id="deco-droite" title="Tourner" aria-label="Tourner à droite">↻</button><button type="button" id="deco-copie">Copier</button><button type="button" id="deco-enlever">🗑️ Enlever</button></div>
+    <div id="deco-couleurs" role="group" aria-label="La couleur"></div>
+  </div>
   <div id="rideau"></div>
   <div id="pave" role="group" aria-label="Marcher"><button type="button" data-pas="tg" aria-label="Tourner à gauche">◀</button><button type="button" data-pas="av" aria-label="Avancer">▲</button><button type="button" data-pas="ar" aria-label="Reculer">▼</button><button type="button" data-pas="td" aria-label="Tourner à droite">▶</button></div>
   <p class="aide">Glisse pour tourner · molette pour zoomer · clic droit ou flèches pour avancer</p>

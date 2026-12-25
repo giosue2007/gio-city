@@ -11,11 +11,16 @@ Un clic sur l'hôtel, le stade ou la banque ouvre son site.
 Le bouton rouge « Entrer » ouvre l'intérieur en 3D (`site/js/interieurs.js`) : le hall et la suite de l'hôtel,
 la banque et son coffre, la pelouse du stade. On peut aussi monter dans la grande roue et sur le manège.
 
-Et aussi : une voiture et un bateau à conduire (`conduite.js`), 30 pièces, 8 missions et une petite carte (`jeu.js`),
+Et aussi : une voiture et un bateau à conduire (`conduite.js`), 33 pièces, 13 missions et une petite carte (`jeu.js`),
 la neige, le sapin et les feux d'artifice (`hiver.js`).
 
 Le quartier des loisirs (`quartiers/loisirs.js`, `lieux.js`) : Gio Ciné et ses films tournés en direct dans la ville,
 Gio Market et sa liste de courses, Gio Shop et ses couleurs de voiture.
+
+**Décorer** : « Ma maison » (près de la plage) et toutes les maisons de la ville s'ouvrent. Le bouton « Décorer »
+montre la maison d'en haut, comme une maquette : on ajoute des meubles, on les déplace, on les tourne, on change
+leur couleur, les murs et les sols (`deco.js`, `meubles.js`, `maisons.js`). Il marche aussi dans l'hôtel, la banque,
+le hall du cinéma et les magasins. Tout est gardé dans le navigateur (`localStorage`, clé `giocity-deco`).
 
 Trois qualités d'image : Fluide, Belle et Ultra (`realisme.js`), et un bouton qui fait une photo de 7168 × 4032 points.
 

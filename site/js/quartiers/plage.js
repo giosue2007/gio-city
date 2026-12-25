@@ -4,6 +4,7 @@ import { hasard } from "../kit.js";
 import { BORD, jardin, pate, RUE, rues, vie } from "../urbanisme.js";
 import { boucle } from "../circulation.js";
 import { grandeRoue } from "../batiments/fete.js";
+import { villa } from "../batiments/villa.js";
 
 const GAIS = ["#e8503a", "#f4b942", "#1f8aa5", "#79b791", "#e58a9b", "#ffffff"];
 
@@ -14,10 +15,11 @@ export const plage = {
   vues: [
     { nom: "La plage", oeil: [86, 46, 214], cible: [-14, 2, 6] },
     { nom: "La grande roue", oeil: [40, 30, -20], cible: [0, 25, -131] },
+    { nom: "Ma maison", oeil: [150, 24, -44], cible: [131, 5, -94] },
   ],
   construire(ch, ville) {
     rues(ch, (dx, dz) => ville.voisin(this, dx, dz), [[-RUE, -BORD, -54], [RUE, -BORD, -54]], [[-RUE, -BORD, BORD]]);
-    pate(ch, -131, -131, 130, 130, 2, 3, 71); jardin(ch, 131, -131);
+    pate(ch, -131, -131, 130, 130, 2, 3, 71); jardin(ch, 131, -131, 130, [-19, 24, 19, 64]); ch.dans(131, -94, 0, () => villa(ch));
     ch.ilot(0, -131, 108, 130, { bord: 5 });
     ch.plat("dalles", 34, 128, 0, 0.37, -131, "#efdfbf"); ch.dans(0, -131, 0, () => grandeRoue(ch, ville.temps));
     for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { ch.pose("palmier", s * 20, -187 + i * 14, { y: 0.3, ry: i }); ch.pose(i % 3 ? "arbre" : "buisson", s * (30 + (i % 3) * 7), -186 + i * 13.5, { y: 0.3, ry: i, taille: 1.2 }); }

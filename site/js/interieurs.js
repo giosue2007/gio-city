@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { Chantier, coque, enneiger, hasard, matiere, modele, nuit, toile } from "./kit.js";
 import { stade } from "./batiments/stade.js";
 import { cineHall, cineSalle, market, shop } from "./lieux.js";
+import { maison } from "./maisons.js";
 
 const boite = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 export const PEAUX = ["#f1c7a5", "#d9a47c", "#a9714b", "#7a4d33"];
@@ -16,11 +17,12 @@ export function creerInterieurs(o) {
   const dedans = { ...matieres, uni: enneiger(L(), "uni"), dalles: L({ map: matieres.dalles.map, brut: 0.3 }), laque: enneiger(L({ brut: 0.2, metal: 0.15, env: 1 }), "laque", null, { grain: false }),
     enseigne: new THREE.MeshBasicMaterial({ vertexColors: true }),              // toujours allumé
     marbre: L({ map: toile(1024, 1024, dessinMarbre), brut: 0.16 }), bois: L({ map: toile(1024, 1024, dessinBois), brut: 0.42 }),
-    verre: L({ transparent: true, opacity: 0.2, depthWrite: false, brut: 0.04, env: 1 }),
+    miroir: L({ brut: 0.08, metal: 0.3, env: 1.2 }), chene: L({ map: toile(512, 512, dessinChene), brut: 0.45 }), verre: L({ transparent: true, opacity: 0.2, depthWrite: false, brut: 0.04, env: 1 }),
   };
   const outils = { ...o, dedans }, faits = {};
   const plans = { hotel: hall, suite, banque: hallBanque, stade: pelouse, cine: cineHall, salle: cineSalle, market, shop };
-  return { ouvrir: (id) => (faits[id] ||= plans[id](outils)), existe: (id) => id in plans };
+  const ouvrir = (id) => (faits[id] ||= id.startsWith("maison-") ? maison(outils, +id.slice(7)) : plans[id](outils));
+  return { dedans, ouvrir };
 }
 
 // ------------------------------------------------------------------ les dessins au sol
@@ -43,6 +45,12 @@ function dessinBois(g, w, h) {
     g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(i * w / 8, y, 2, h); g.fillRect(i * w / 8, y, w / 8, 2);
     for (let k = 0; k < 4; k++) { g.fillStyle = "rgba(0,0,0,.06)"; g.fillRect(i * w / 8 + r() * w / 8, y, 2, h / 1.5); }
   }
+}
+
+// le bois des meubles : des veines fines
+function dessinChene(g, w, h) {
+  const r = hasard(12); g.fillStyle = "#ece6de"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { const y = r() * h, a = 0.05 + r() * 0.13; g.strokeStyle = r() < 0.75 ? `rgba(70,40,20,${a})` : `rgba(255,255,255,${a * 1.6})`; g.lineWidth = 0.6 + r() * 3; for (const k of [-h, 0, h]) { g.beginPath(); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + k + Math.sin(x / w * Math.PI * 2 + i) * 5 + Math.sin(x / w * Math.PI * 4 + i * 2) * 2); g.stroke(); } }
 }
 
 // ------------------------------------------------------------------ les outils communs

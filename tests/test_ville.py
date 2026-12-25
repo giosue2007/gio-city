@@ -44,6 +44,23 @@ class Fichiers(unittest.TestCase):
         ports = [s["port"] for s in serveur.lire_sites()]
         self.assertEqual(len(ports), len(set(ports)))
 
+    def test_les_meubles_du_debut_existent(self):
+        js = SITE / "js"
+        meubles = (js / "meubles.js").read_text(encoding="utf-8")
+        catalogue = set(re.findall(r'^  (\w+): \["', meubles, re.M))
+        self.assertGreater(len(catalogue), 40)
+        maisons = (js / "maisons.js").read_text(encoding="utf-8")
+        depart = maisons.split("const DEPART = [")[1].split("\n];")[0]
+        poses = re.findall(r'\["(\w+)", -?[\d.]+', depart)
+        self.assertGreater(len(poses), 40)
+        self.assertEqual(set(poses) - catalogue, set())
+
+    def test_chaque_bouton_de_deco_est_dans_la_page(self):
+        page = (SITE / "index.html").read_text(encoding="utf-8")
+        deco = (SITE / "js" / "deco.js").read_text(encoding="utf-8")
+        for nom in set(re.findall(r'"#([a-z-]+)"', deco)):
+            self.assertIn(f'id="{nom}"', page)
+
 
 class Serveur(unittest.TestCase):
     @classmethod
