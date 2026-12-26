@@ -111,6 +111,7 @@ function dessinFeuilles(g, w, h) {
 // ------------------------------------------------------------------ matières (les mêmes pour toute la ville)
 export const nuit = { value: 0 };           // 0 = jour, 1 = nuit
 export const neige = { value: 0 };          // 0 = rien, 1 = la ville est blanche
+export const pluie = { value: 0 };          // 0 = sec, 1 = il pleut : le sol est mouillé
 export const brume = { value: new THREE.Color("#bfe0ec") };        // la couleur de l'horizon
 export const detail = { value: 1 };         // 1 = le grain des matières de près
 const lointain = { value: 1 };
@@ -119,7 +120,7 @@ const lointain = { value: 1 };
 export function enneiger(matiere, cle, avant = null, { grain = true, vitres = false } = {}) {
   const vraie = matiere.isMeshStandardMaterial === true;
   matiere.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uNeige: neige, uBrume: brume, uDetail: detail, uLoin: lointain }); if (avant) avant(s);
+    Object.assign(s.uniforms, { uNeige: neige, uPluie: pluie, uBrume: brume, uDetail: detail, uLoin: lointain }); if (avant) avant(s);
     s.vertexShader = "varying float vHaut; varying vec3 vMonde, vNorMonde;\n" + s.vertexShader.replace("#include <defaultnormal_vertex>", `#include <defaultnormal_vertex>
       vec3 nHaut = objectNormal;
       #ifdef USE_INSTANCING
@@ -131,7 +132,7 @@ export function enneiger(matiere, cle, avant = null, { grain = true, vitres = fa
         pMonde = instanceMatrix * pMonde;
       #endif
       vMonde = (modelMatrix * pMonde).xyz;`);
-    s.fragmentShader = `uniform float uNeige, uDetail, uLoin; uniform vec3 uBrume; varying float vHaut; varying vec3 vMonde, vNorMonde; float vitre = 0., relief = 0., creux = 0.;
+    s.fragmentShader = `uniform float uNeige, uPluie, uDetail, uLoin; uniform vec3 uBrume; varying float vHaut; varying vec3 vMonde, vNorMonde; float vitre = 0., relief = 0., mouille = 0., flaque = 0.;
       float hG(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float bG(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hG(i), hG(i + vec2(1, 0)), f.x), mix(hG(i + vec2(0, 1)), hG(i + vec2(1, 1)), f.x), f.y); }\n` + s.fragmentShader.replace("#include <color_fragment>", `
       ${vitres ? "vitre = smoothstep(1.7, 2.4, sampledDiffuseColor.b / max(sampledDiffuseColor.r, .004)) * step(sampledDiffuseColor.g, sampledDiffuseColor.b);" : ""}
@@ -147,8 +148,12 @@ export function enneiger(matiere, cle, avant = null, { grain = true, vitres = fa
         relief = (moyen * .5 + fin * .5) * mix(.012, .11, herbe) * (1. - vitre);
       }` : ""}
       float clair = dot(diffuseColor.rgb, vec3(.3, .59, .11)), blanc = uNeige * smoothstep(.4, .85, vHaut) * mix(.2, .9, smoothstep(.1, .2, clair));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .85, .93), blanc);`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .05, vitre);")
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .85, .93), blanc);
+      if (uPluie > .01) {                                                        // le sol mouillé : plus sombre, et des flaques qui brillent
+        float vert = smoothstep(1.12, 1.35, diffuseColor.g / max(diffuseColor.r, .004)); mouille = uPluie * smoothstep(.5, .92, vHaut) * (1. - blanc);
+        flaque = smoothstep(.56, .7, bG(vMonde.xz * .13) * .7 + bG(vMonde.xz * .5) * .3) * (1. - vert) * step(.97, vHaut); diffuseColor.rgb *= 1. - mouille * (.3 + .25 * flaque); mouille *= 1. - .85 * vert; relief *= 1. - mouille * flaque;
+      }`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .05, vitre); roughnessFactor = mix(roughnessFactor, mix(.34, .05, flaque), mouille);")
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, .5, vitre); if (vitre > .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .56, .6), .55);")
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       ${vraie && grain ? `if (uDetail > .5 && relief > 0.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), R1 = cross(sy, normal), R2 = cross(normal, sx); float dt = dot(sx, R1); vec3 gr = sign(dt) * (dFdx(relief) * R1 + dFdy(relief) * R2); normal = normalize(abs(dt) * normal - gr); }` : ""}`)

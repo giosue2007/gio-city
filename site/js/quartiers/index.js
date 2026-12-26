@@ -13,6 +13,7 @@ import { commerces } from "./commerces.js";
 import { port } from "./port.js";
 import { plage } from "./plage.js";
 import { loisirs } from "./loisirs.js";
+import { aeroport } from "./aeroport.js";
 
 export const CASE = 400;
-export const QUARTIERS = [centre, loisirs, commerces, port, plage];
+export const QUARTIERS = [centre, loisirs, commerces, port, plage, aeroport];        // un nouveau quartier va à la fin : les maisons gardent leur numéro

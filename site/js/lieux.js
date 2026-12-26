@@ -1,6 +1,6 @@
 // L'intérieur de Gio Ciné (le hall, la salle), de Gio Market et de Gio Shop.
 import * as THREE from "three";
-import { CABRIOLET, Chantier, hasard, modele, neige } from "./kit.js";
+import { CABRIOLET, Chantier, hasard, modele, neige, pluie } from "./kit.js";
 import { cadreAffiche, chariot, FILMS, mannequin } from "./batiments/loisirs.js";
 import { baie, canape, dehors, finir, PEAUX, personne, scenePiece, sol } from "./interieurs.js";
 
@@ -58,7 +58,7 @@ export function cineSalle(o) {
   const f = finir(scene, m, c); Object.assign(lieu, f, { sortie() { assis = false; lieu.siege = null; }, avance(dt) {
     f.avance(); horloge += dt; attente -= dt; if (attente > 0) return; attente = 1 / 24;                         // le film tourne à 24 images par seconde, comme au cinéma
     o.circulation.avance(1 / 24, cam.position); plans[film](horloge); cam.position.copy(a); cam.lookAt(b); o.ciel.position.set(0, 0, 0);
-    const rd = o.rendu, ombres = rd.shadowMap.needsUpdate, n = neige.value; rd.shadowMap.needsUpdate = false; neige.value = o.neigeVille(); rd.setRenderTarget(image); rd.render(o.ville, cam); rd.setRenderTarget(null); neige.value = n; rd.shadowMap.needsUpdate = ombres;
+    const rd = o.rendu, ombres = rd.shadowMap.needsUpdate, n = neige.value; rd.shadowMap.needsUpdate = false; neige.value = o.neigeVille(); pluie.value = o.pluieVille(); rd.setRenderTarget(image); rd.render(o.ville, cam); rd.setRenderTarget(null); neige.value = n; pluie.value = 0; rd.shadowMap.needsUpdate = ombres;
     reflet.intensity = 45 + Math.sin(horloge * 1.7) * 12 + Math.sin(horloge * 5.3) * 5;
   } });
   return lieu;

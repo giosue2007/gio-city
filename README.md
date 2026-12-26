@@ -11,11 +11,20 @@ Un clic sur l'hôtel, le stade ou la banque ouvre son site.
 Le bouton rouge « Entrer » ouvre l'intérieur en 3D (`site/js/interieurs.js`) : le hall et la suite de l'hôtel,
 la banque et son coffre, la pelouse du stade. On peut aussi monter dans la grande roue et sur le manège.
 
-Et aussi : une voiture et un bateau à conduire (`conduite.js`), 33 pièces, 13 missions et une petite carte (`jeu.js`),
+Et aussi : une voiture et un bateau à conduire (`conduite.js`), 33 pièces, 17 missions et une petite carte (`jeu.js`),
 la neige, le sapin et les feux d'artifice (`hiver.js`).
 
 Le quartier des loisirs (`quartiers/loisirs.js`, `lieux.js`) : Gio Ciné et ses films tournés en direct dans la ville,
 Gio Market et sa liste de courses, Gio Shop et ses couleurs de voiture.
+
+**Voler** : à l'aéroport (`quartiers/aeroport.js`), on pilote un petit avion (`avion.js`). Au sol, ↑ accélère et il
+décolle tout seul ; en l'air, ↑ monte et ↓ descend. On se pose sur la piste. 6 anneaux dorés sont dans le ciel.
+
+**Pizza Gio** (`lieux2.js`) : on prépare la pizza demandée par le client, puis on la met au four.
+
+**Les habitants** (`habitants.js`) : 10 personnes à qui on peut parler.
+
+**Le temps** : jour, soir ou nuit, et été, pluie ou neige (`pluie.js`, `hiver.js`).
 
 **Décorer** : « Ma maison » (près de la plage) et toutes les maisons de la ville s'ouvrent. Le bouton « Décorer »
 montre la maison d'en haut, comme une maquette : on ajoute des meubles, on les déplace, on les tourne, on change

@@ -8,6 +8,7 @@ import { Chantier, coque, enneiger, hasard, matiere, modele, nuit, toile } from 
 import { stade } from "./batiments/stade.js";
 import { cineHall, cineSalle, market, shop } from "./lieux.js";
 import { maison } from "./maisons.js";
+import { aeroportHall, pizzeria } from "./lieux2.js";
 
 const boite = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 export const PEAUX = ["#f1c7a5", "#d9a47c", "#a9714b", "#7a4d33"];
@@ -20,7 +21,7 @@ export function creerInterieurs(o) {
     miroir: L({ brut: 0.08, metal: 0.3, env: 1.2 }), chene: L({ map: toile(512, 512, dessinChene), brut: 0.45 }), verre: L({ transparent: true, opacity: 0.2, depthWrite: false, brut: 0.04, env: 1 }),
   };
   const outils = { ...o, dedans }, faits = {};
-  const plans = { hotel: hall, suite, banque: hallBanque, stade: pelouse, cine: cineHall, salle: cineSalle, market, shop };
+  const plans = { hotel: hall, suite, banque: hallBanque, stade: pelouse, cine: cineHall, salle: cineSalle, market, shop, aeroport: aeroportHall, pizzeria };
   const ouvrir = (id) => (faits[id] ||= id.startsWith("maison-") ? maison(outils, +id.slice(7)) : plans[id](outils));
   return { dedans, ouvrir };
 }

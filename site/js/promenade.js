@@ -40,7 +40,7 @@ export function creerPromenade({ camera, manettes, toile, auBord, solides, ponts
   function dire() {
     camera.near = etat.actif ? (etat.lieu ? 0.08 : 0.4) : 2; camera.updateProjectionMatrix(); const special = etat.lieu || etat.monture;
     bouton.textContent = etat.lieu ? "🚪 Sortir" : etat.monture ? "⬇️ Descendre" : etat.actif ? "🚁 Survoler" : "🚶 Marcher"; bouton.setAttribute("aria-pressed", String(etat.actif)); document.body.classList.toggle("a-pied", etat.actif && (!etat.monture || !!etat.engin)); document.body.classList.toggle("conduit", !!etat.engin); document.body.classList.toggle("dedans", !!special);
-    const aide = $(".aide"); aide.textContent = etat.engin ? "↑ avancer · ↓ freiner et reculer · ← → tourner · Maj pour aller vite" : etat.monture ? "Glisse pour regarder autour de toi" : etat.actif ? "Flèches (ou Z Q S D) pour marcher · Maj pour courir · glisse pour regarder" : "Glisse pour tourner · molette pour zoomer · clic droit ou flèches pour avancer";
+    const aide = $(".aide"); aide.textContent = etat.engin?.aide ? etat.engin.aide : etat.engin ? "↑ avancer · ↓ freiner et reculer · ← → tourner · Maj pour aller vite" : etat.monture ? "Glisse pour regarder autour de toi" : etat.actif ? "Flèches (ou Z Q S D) pour marcher · Maj pour courir · glisse pour regarder" : "Glisse pour tourner · molette pour zoomer · clic droit ou flèches pour avancer";
     aide.style.animation = "none"; void aide.offsetWidth; aide.style.animation = "";
   }
   bouton.addEventListener("click", () => { if (etat.avant) quitterLieu(); else if (etat.actif) quitter(); else entrer(); bouton.blur(); });
@@ -67,7 +67,7 @@ export function creerPromenade({ camera, manettes, toile, auBord, solides, ponts
   for (const f of ["pointerup", "pointercancel"]) addEventListener(f, () => { prise = null; etat.regard.tenu = false; });
 
   return {
-    get actif() { return etat.actif; }, entrer, quitter, libre, entrerLieu, degager, monter, conduire, sortir, etat, get engin() { return etat.engin; }, get monture() { return etat.monture; },
+    get actif() { return etat.actif; }, entrer, quitter, libre, entrerLieu, degager, monter, conduire, sortir, etat, camera, get engin() { return etat.engin; }, get monture() { return etat.monture; },
     avance(dt) {
       if (etat.maquette) return;
       const t = etat.touches, k = (a) => (t.has(a) ? 1 : 0), v = (etat.lieu ? (t.has("vite") ? 8 : 3.8) : t.has("vite") ? 15 : 6) * dt;

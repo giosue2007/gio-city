@@ -61,6 +61,31 @@ class Fichiers(unittest.TestCase):
         for nom in set(re.findall(r'"#([a-z-]+)"', deco)):
             self.assertIn(f'id="{nom}"', page)
 
+    def test_les_habitants_ont_une_adresse(self):
+        js = SITE / "js"
+        gens = (js / "habitants.js").read_text(encoding="utf-8")
+        chez = set(re.findall(r'chez: "([\w-]+)"', gens))
+        portes = "".join(f.read_text(encoding="utf-8") for f in (js / "batiments").glob("*.js"))
+        for nom in chez:
+            self.assertRegex(portes, rf'(id|site): "{nom}"')
+        self.assertEqual(len(re.findall(r'\{ id: "', gens)), 10)
+
+    def test_les_panneaux_sont_dans_la_page(self):
+        page = (SITE / "index.html").read_text(encoding="utf-8")
+        for f in ("lieux2.js", "habitants.js", "main.js"):
+            texte = (SITE / "js" / f).read_text(encoding="utf-8")
+            for nom in set(re.findall(r'\$\("#([a-z-]+)"\)', texte)):
+                self.assertIn(f'id="{nom}"', page)
+
+    def test_la_carte_des_pizzas(self):
+        texte = (SITE / "js" / "lieux2.js").read_text(encoding="utf-8")
+        ingredients = set(re.findall(r'\["(\w+)", "', texte.split("const INGREDIENTS")[1].split("\n")[0]))
+        carte = texte.split("const CARTE")[1].split("\n")[0]
+        listes = re.findall(r', \[("[^\[\]]+)\]\]', carte)
+        self.assertGreater(len(listes), 4)
+        for liste in listes:
+            self.assertEqual(set(re.findall(r'"(\w+)"', liste)) - ingredients, set())
+
 
 class Serveur(unittest.TestCase):
     @classmethod

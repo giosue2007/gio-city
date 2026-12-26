@@ -1,7 +1,7 @@
 // Gio City : la scène, la lumière, la caméra, et les clics qui ouvrent tes sites.
 import * as THREE from "three";
 import { OrbitControls } from "../vendor/jsm/OrbitControls.js";
-import { brume, chargerPolice, Chantier, creerMatieres, detail, neige, nuit } from "./kit.js";
+import { brume, chargerPolice, Chantier, creerMatieres, detail, neige, nuit, pluie } from "./kit.js";
 import { Circulation } from "./circulation.js";
 import { creerTerrain } from "./terrain.js";
 import { cielVivant } from "./ciel.js";
@@ -9,9 +9,12 @@ import { creerPromenade } from "./promenade.js";
 import { creerInterieurs } from "./interieurs.js";
 import { creerConduite } from "./conduite.js";
 import { creerDeco } from "./deco.js";
+import { creerAvion } from "./avion.js";
+import { creerHabitants, NOMBRE } from "./habitants.js";
+import { creerPluie } from "./pluie.js";
 import { creerHiver } from "./hiver.js";
 import { creerJeu } from "./jeu.js";
-import { creerCiel, creerEffets, creerReflets, photo7K } from "./realisme.js";
+import { creerCiel, creerEffets, creerReflets, photo7K, SOLEIL, soir, voile } from "./realisme.js";
 import { CASE, QUARTIERS } from "./quartiers/index.js";
 
 const $ = (s) => document.querySelector(s);
@@ -67,18 +70,21 @@ async function demarrer() {
     const loin = camera.position.distanceTo(manettes.target), e = promenade.actif && !promenade.engin ? 120 : loin < 260 ? 260 : loin < 520 ? 460 : 860, c = manettes.target;
     if (e === ombre.e && Math.hypot(c.x - ombre.x, c.z - ombre.z) < e * 0.16) return;
     Object.assign(ombre, { x: c.x, z: c.z, e }); const k = e / 260;
-    soleil.target.position.set(c.x, 0, c.z); soleil.position.set(c.x - 190 * k, 260 * k, c.z + 170 * k); soleil.target.updateMatrixWorld();
+    soleil.target.position.set(c.x, 0, c.z); const h = SOLEIL.value; soleil.position.set(c.x + h.x * 364 * k, h.y * 364 * k, c.z + h.z * 364 * k); soleil.target.updateMatrixWorld();
     Object.assign(soleil.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 20, far: 800 * k }); soleil.shadow.camera.updateProjectionMatrix();
     rendu.shadowMap.needsUpdate = true;
   }
   scene.add(dome, soleil, soleil.target);
   const melange = (o, a, b, k) => o.set(a).lerp(teinte.set(b), k), teinte = new THREE.Color();
-  let refleter = null;
-  function eclairer(n) {
-    nuit.value = n; matieres.regler(n);
-    melange(soleil.color, "#fff1d8", "#8fa9ff", n); soleil.intensity = (BELLE ? 4.4 : 3.1) * (1 - n) + (BELLE ? 1.7 : 1.1) * n;
-    melange(dome.color, "#dcecff", "#7f97d6", n); melange(dome.groundColor, "#c9b08c", "#6a5a5c", n); dome.intensity = BELLE ? 0.55 + 0.75 * n : 1.55 - 0.35 * n;
-    brume.value.copy(BAS[0]).lerp(BAS[1], n); cielU.haut.value.copy(HAUT[0]).lerp(HAUT[1], n); if (refleter) scene.environment = refleter(n);
+  let refleter = null; const ambiance = { n: 0, s: 0, g: 0 };
+  // n = la nuit, s = le coucher du soleil, g = les gros nuages de pluie (de 0 à 1)
+  const GRIS = [new THREE.Color(0.2, 0.25, 0.31), new THREE.Color(0.4, 0.45, 0.5)], ORANGE = [new THREE.Color(0.075, 0.1, 0.34), new THREE.Color(0.78, 0.36, 0.2)];
+  function eclairer(n, s = 0, g = 0) {
+    nuit.value = n; soir.value = s; voile.value = 1 - g; matieres.regler(n);
+    SOLEIL.value.set(-190, 260 - 205 * s, 170).normalize(); if (s !== eclairer.s) { eclairer.s = s; ombre.e = 0; }
+    melange(soleil.color, "#fff1d8", "#8fa9ff", n); soleil.color.lerp(teinte.set("#ff8f45"), s); soleil.intensity = ((BELLE ? 4.4 : 3.1) * (1 - n) + (BELLE ? 1.7 : 1.1) * n) * (1 - 0.82 * g) * (1 + 0.25 * s);
+    melange(dome.color, "#dcecff", "#7f97d6", n); dome.color.lerp(teinte.set("#c98fb0"), s * 0.8); melange(dome.groundColor, "#c9b08c", "#6a5a5c", n); dome.intensity = (BELLE ? 0.55 + 0.75 * n : 1.55 - 0.35 * n) * (1 + (BELLE ? 0.9 : 0.05) * g * (1 - n * 0.35));
+    brume.value.copy(BAS[0]).lerp(BAS[1], n).lerp(ORANGE[1], s).lerp(teinte.copy(GRIS[1]).multiplyScalar(1 - 0.9 * n), g * 0.9); cielU.haut.value.copy(HAUT[0]).lerp(HAUT[1], n).lerp(ORANGE[0], s).lerp(teinte.copy(GRIS[0]).multiplyScalar(1 - 0.92 * n), g * 0.92); if (refleter) scene.environment = refleter(n, s, g);
   }
 
   // ---------------------------------------------------------------- la caméra
@@ -96,6 +102,7 @@ async function demarrer() {
     q.vues.forEach((v, i) => vue(q.id + (i || ""), v.nom, d(v.oeil), d(v.cible)));
   }
   barre.firstChild.after(barre.querySelector('[data-vue="plage2"]'));             // « Ma maison » juste après « Toute la ville »
+  barre.children[1].after(barre.querySelector('[data-vue="aeroport"]'), barre.querySelector('[data-vue="port1"]'));      // les nouveautés en premier
   let vol = null;
   const etroit = () => Math.max(1, 1.25 / camera.aspect);           // téléphone debout : on recule
   function pose(v) {
@@ -127,7 +134,7 @@ async function demarrer() {
     const [a, b] = c.boite.map((v) => new THREE.Vector3(...v));
     boite.applyMatrix4(c.repere.clone().multiply(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion(), b.clone().sub(a).addScalar(1.5))));
     boite.updateMatrixWorld(); boite.matrixAutoUpdate = false;       // la zone à cliquer : jamais dessinée
-    const p = { site, lien, boite, point: new THREE.Vector3(...c.etiquette).applyMatrix4(c.repere), milieu: new THREE.Vector3().applyMatrix4(c.repere), entree: new THREE.Vector3(c.porte[0], 0, c.porte[1]).applyMatrix4(c.repere) };
+    const p = { site, lien, boite, point: new THREE.Vector3(...c.etiquette).applyMatrix4(c.repere), milieu: new THREE.Vector3().applyMatrix4(c.repere), repere: c.repere, entree: new THREE.Vector3(c.porte[0], 0, c.porte[1]).applyMatrix4(c.repere) };
     lien.addEventListener("click", (ev) => { if (!SUR_PC || c.ici) { ev.preventDefault(); entrerDans(site.id); } else if (etat[site.id] === false) { ev.preventDefault(); expliquer(site); } });
     lien.addEventListener("pointerenter", () => survoler(p)); lien.addEventListener("pointerleave", () => survoler(null));
     lien.addEventListener("focus", () => survoler(p)); lien.addEventListener("blur", () => survoler(null));
@@ -140,14 +147,18 @@ async function demarrer() {
   const promenade = creerPromenade({ camera, manettes, toile: toileVille, auBord, solides, ponts, arreterVol: () => { vol = null; }, quitterLieu });
 
   // ---------------------------------------------------------------- entrer dans les bâtiments, monter dans les manèges
-  const interieurs = creerInterieurs({ matieres, temps, ciel, soleil, dome, circulation, rendu, ville: scene, get reflets() { return scene.environment; }, neigeVille: () => (enNeige ? 1 : 0), renommer: (t) => { $("#lieu").textContent = t; },
+  const interieurs = creerInterieurs({ matieres, temps, ciel, soleil, dome, circulation, rendu, ville: scene, get reflets() { return scene.environment; }, neigeVille: () => (meteo === "neige" ? 1 : 0), pluieVille: () => (meteo === "pluie" ? 1 : 0), embarquer: () => { quitterLieu(true); conduire(avion.engin); }, renommer: (t) => { $("#lieu").textContent = t; },
     annoncer: (t) => jeu.annoncer(t), reussir: (c) => jeu.reussir(c), acheter: (n) => jeu.acheter(n), aPeinture: (n) => jeu.aPeinture(n) });
   let lieu = null, offre = null;
   // toutes les maisons de la ville s'ouvrent : la numéro 1 est « Ma maison », les autres suivent
   maisons.forEach((m, i) => { m.id = "maison-" + (i + 2); m.nom = `la maison n° ${i + 2}`; m.inverse = m.repere.clone().invert(); m.boite = new THREE.Box3(new THREE.Vector3(-m.w / 2, 0, -m.d / 2), new THREE.Vector3(m.w / 2, m.h, m.d / 2)); m.entree = new THREE.Vector3(0, 0, m.d / 2 + 1.5).applyMatrix4(m.repere); });
   const conduite = creerConduite({ scene, matieres, camera, auBord, solides, ponts, circulation, temps });
-  const hiver = creerHiver({ scene, matieres, temps, camera, solides }), jeu = creerJeu({ scene, matieres, temps, auBord, ponts, zone, hiver, peinture: conduite.peinture });
-  function conduire(e) { fondu(() => { promenade.conduire(conduite.piloter(e), e); direLieu(); }); }
+  const avion = creerAvion({ scene, matieres, camera, auBord, solides, temps }); conduite.engins.push(avion.engin); avion.engin.passes = avion.passes;
+  const averse = creerPluie({ scene, temps, camera });
+  const hiver = creerHiver({ scene, matieres, temps, camera, solides }), jeu = creerJeu({ scene, matieres, temps, auBord, ponts, zone, hiver, peinture: conduite.peinture, quandNeuf: () => avion.passes.clear() });
+  const habitants = creerHabitants({ scene, matieres, camera, temps, portes, solides, connus: () => jeu.amis(), parler: (id) => jeu.rencontrer(id, NOMBRE) });
+  function conduire(e) { fondu(() => { if (e.id === "avion") aVole = false; promenade.conduire(e.id === "avion" ? avion.piloter() : conduite.piloter(e), e); direLieu(); }); }
+  let aVole = false;
   const deco = creerDeco({ camera, manettes, toile: toileVille, promenade, rendu, matieres: () => interieurs.dedans, annoncer: (t) => jeu.annoncer(t), reussir: (c) => jeu.reussir(c) });
   const agir = $("#agir"), rideau = $("#rideau");
   // un petit fondu au noir, le temps de changer de décor
@@ -157,7 +168,7 @@ async function demarrer() {
   }
   function entrerDans(id) { fondu(() => { lieu?.sortie?.(); deco.finir(); lieu = interieurs.ouvrir(id); promenade.entrerLieu(lieu); deco.attacher(lieu); promenade.degager(); direLieu(); rendu.shadowMap.needsUpdate = true; }); }
   function quitterLieu(tout = false) {
-    const f = () => { lieu?.sortie?.(); deco.attacher(null); lieu = null; promenade.sortir(promenade.engin ? conduite.descendre(promenade.engin) : null); ombre.e = 0; direLieu(); };
+    const f = () => { lieu?.sortie?.(); deco.attacher(null); lieu = null; const e = promenade.engin; promenade.sortir(e ? (e.id === "avion" ? avion : conduite).descendre(e) : null); if (e?.id === "avion" && e.rentre) jeu.annoncer("✈️ L'avion est rentré tout seul à l'aéroport"); ombre.e = 0; direLieu(); };
     if (tout === true) f(); else fondu(f);
   }
   function direLieu() { $("#lieu").textContent = lieu ? lieu.nom : ""; survoler(null); offre = null; agir.hidden = true; }
@@ -179,8 +190,9 @@ async function demarrer() {
       return mieux;
     }
     const c = promenade.actif ? p : manettes.target, loin = !promenade.actif && camera.position.distanceTo(manettes.target) > 260 * Math.min(1.9, etroit()); if (loin) return null;
-    for (const q of portes) { const o = promenade.actif ? q.entree : q.milieu; propose(Math.hypot(c.x - o.x, c.z - o.z), promenade.actif ? 18 : 60, `🚪 Entrer dans ${q.site.nom}`, q.site.id, () => entrerDans(q.site.id)); }
+    for (const q of portes) { const o = promenade.actif ? q.entree : q.milieu; propose(Math.hypot(c.x - o.x, c.z - o.z), promenade.actif ? 18 : 60, `🚪 Entrer dans ${q.site.nom.replace(/^L'/, "l'")}`, q.site.id, () => entrerDans(q.site.id)); }
     if (promenade.actif) for (const m of maisons) propose(Math.hypot(c.x - m.entree.x, c.z - m.entree.z), 5, `🚪 Entrer dans ${m.nom}`, m.id, () => entrerDans(m.id));
+    if (promenade.actif) for (const h of habitants.gens) if (!habitants.parle && Math.hypot(c.x - h.x, c.z - h.z) < 4.2) propose(0.1, 9, `💬 Parler à ${h.nom}`, h.id, () => habitants.commencer(h));
     for (const m of montures) { const e = m.repere.elements; propose(Math.hypot(c.x - e[12], c.z - e[14]), promenade.actif ? m.rayon : 40, m.nom, m.nom, () => { monterDans(m); if (m.nom.includes("roue")) jeu.reussir("roue"); }); }
     for (const e of conduite.engins) propose(Math.hypot(c.x - e.x, c.z - e.z), e.rayon[promenade.actif ? 0 : 1], e.nom, e.id, () => conduire(e));
     return mieux;
@@ -218,22 +230,24 @@ async function demarrer() {
     const p = viser(ev); if (p?.maison) entrerDans(p.maison.id); else if (p) p.lien.click();
   });
 
-  // ---------------------------------------------------------------- jour / nuit
-  let versNuit = OPTIONS.has("nuit") ? 1 : 0;
-  try { if (!OPTIONS.has("nuit") && localStorage.getItem("giocity-nuit") === "1") versNuit = 1; } catch { /* navigation privée */ }
-  const bouton = $("#nuit");
-  const direNuit = () => { bouton.setAttribute("aria-pressed", String(!!versNuit)); bouton.textContent = versNuit ? "☀️ Jour" : "🌙 Nuit"; document.body.classList.toggle("nuit", !!versNuit); };
-  bouton.addEventListener("click", () => { versNuit = versNuit ? 0 : 1; direNuit(); try { localStorage.setItem("giocity-nuit", String(versNuit)); } catch { /* rien */ } });
-  direNuit(); eclairer(versNuit);
-  if (BELLE) { refleter = creerReflets(rendu, ciel, cielU, (n) => { const r = refleter; refleter = null; eclairer(n); refleter = r; }); eclairer(versNuit); }
-
-  // ---------------------------------------------------------------- la neige : en décembre et en janvier, elle est là toute seule
-  const flocon = $("#neige"); let enNeige = [11, 0].includes(new Date().getMonth());
-  try { const g = localStorage.getItem("giocity-neige"); if (g) enNeige = g === "1"; } catch { /* rien */ }
-  if (OPTIONS.has("neige")) enNeige = OPTIONS.get("neige") !== "0";
-  const direNeige = (vite) => { flocon.setAttribute("aria-pressed", String(enNeige)); flocon.textContent = enNeige ? "🌞 Été" : "❄️ Neige"; hiver.regler(enNeige, vite); rendu.shadowMap.needsUpdate = true; };
-  flocon.addEventListener("click", () => { enNeige = !enNeige; direNeige(CALME); try { localStorage.setItem("giocity-neige", enNeige ? "1" : "0"); } catch { /* rien */ } });
-  direNeige(true);
+  // ---------------------------------------------------------------- le moment : jour, soir, nuit
+  const lire = (c) => { try { return localStorage.getItem(c); } catch { return null; } }, ecrire = (c, v) => { try { localStorage.setItem(c, v); } catch { /* navigation privée */ } };
+  const MOMENTS = { jour: ["☀️ Jour", 0, 0], soir: ["🌇 Soir", 0.3, 1], nuit: ["🌙 Nuit", 1, 0] }, METEOS = { ete: "🌞 Été", pluie: "🌧️ Pluie", neige: "❄️ Neige" }, apres = (o, k) => { const l = Object.keys(o); return l[(l.indexOf(k) + 1) % l.length]; };
+  let moment = lire("giocity-moment") || (lire("giocity-nuit") === "1" ? "nuit" : "jour"); for (const k in MOMENTS) if (OPTIONS.has(k)) moment = k; if (!MOMENTS[moment]) moment = "jour";
+  const bouton = $("#nuit"), direMoment = () => { bouton.textContent = MOMENTS[apres(MOMENTS, moment)][0]; bouton.setAttribute("aria-label", "Changer le moment : " + bouton.textContent.slice(2).trim()); document.body.classList.toggle("nuit", moment === "nuit"); };
+  bouton.addEventListener("click", () => { moment = apres(MOMENTS, moment); direMoment(); ecrire("giocity-moment", moment); });
+  // la météo : en décembre et en janvier, la neige est là toute seule
+  let meteo = lire("giocity-meteo") || { 1: "neige", 0: "ete" }[lire("giocity-neige")] || ([11, 0].includes(new Date().getMonth()) ? "neige" : "ete");
+  if (OPTIONS.has("neige")) meteo = OPTIONS.get("neige") !== "0" ? "neige" : "ete"; if (OPTIONS.has("pluie")) meteo = "pluie"; if (!METEOS[meteo]) meteo = "ete";
+  const flocon = $("#neige"), direMeteo = (vite) => { flocon.textContent = METEOS[apres(METEOS, meteo)]; flocon.setAttribute("aria-label", "Changer la météo : " + flocon.textContent.slice(2).trim()); hiver.regler(meteo === "neige", vite); averse.regler(meteo === "pluie", vite); rendu.shadowMap.needsUpdate = true; };
+  flocon.addEventListener("click", () => { meteo = apres(METEOS, meteo); direMeteo(CALME); ecrire("giocity-meteo", meteo); });
+  const viser2 = () => ({ n: MOMENTS[moment][1], s: MOMENTS[moment][2], g: meteo === "pluie" ? 1 : 0 });
+  direMoment(); direMeteo(true); Object.assign(ambiance, viser2()); eclairer(ambiance.n, ambiance.s, ambiance.g);
+  if (BELLE) { refleter = creerReflets(rendu, ciel, cielU, (n, s, g) => { const f = refleter; refleter = null; eclairer(n, s, g); refleter = f; }); eclairer(ambiance.n, ambiance.s, ambiance.g); }
+  function changerAmbiance(dt) {
+    const but = viser2(); let bouge = false; for (const k in but) { const d = but[k] - ambiance[k]; if (!d) continue; bouge = true; ambiance[k] = CALME || Math.abs(d) < 0.01 ? but[k] : ambiance[k] + Math.sign(d) * Math.min(Math.abs(d), dt / 1.4); }
+    if (bouge) eclairer(ambiance.n, ambiance.s, ambiance.g);
+  }
   // ---------------------------------------------------------------- la qualité et la photo 7K
   $("#qualite").textContent = QUALITES[QUALITE];
   $("#choix").append(...[["fluide", "Pour un vieux PC : simple et rapide"], ["belle", "Conseillé : reflets, relief et vraie lumière"], ["ultra", "Pour un PC avec une bonne carte graphique"]].map(([q, texte]) => {
@@ -245,7 +259,7 @@ async function demarrer() {
   $("#photo").addEventListener("click", async () => {
     const t = $("#cliche-texte"), im = $("#cliche-image"), a = $("#cliche-lien"); im.hidden = a.hidden = true; t.textContent = "La photo se dessine…"; $("#cliche").showModal(); await new Promise((r) => setTimeout(r, 60));
     try {
-      if (cliche) URL.revokeObjectURL(cliche); const n = neige.value; if (lieu && lieu.id !== "stade") neige.value = 0; let photo; try { photo = photo7K(rendu, lieu ? lieu.scene : scene, camera); } finally { neige.value = n; }
+      if (cliche) URL.revokeObjectURL(cliche); const n = neige.value, m = pluie.value; if (lieu && lieu.id !== "stade") neige.value = pluie.value = 0; let photo; try { photo = photo7K(rendu, lieu ? lieu.scene : scene, camera); } finally { neige.value = n; pluie.value = m; }
       cliche = URL.createObjectURL(await photo); im.src = a.href = cliche; im.hidden = false; a.hidden = !SUR_PC; t.textContent = SUR_PC ? "7168 × 4032 points. Clique sur le bouton rouge pour la garder." : "7168 × 4032 points. Clic droit sur l'image, puis « Enregistrer l'image ».";
     } catch (e) { console.error(e); t.textContent = "La photo n'a pas marché : ton PC manque peut-être de mémoire. Ferme des onglets et essaie encore."; }
     taille();
@@ -284,11 +298,11 @@ async function demarrer() {
   function image(dt) {
     ciel.position.copy(camera.position);                   // le ciel nous suit : jamais de trou noir au loin
     if (!CALME) temps.value += dt;
-    if (nuit.value !== versNuit) { const d = versNuit - nuit.value; eclairer(CALME || Math.abs(d) < 0.01 ? versNuit : nuit.value + Math.sign(d) * Math.min(Math.abs(d), dt / 1.4)); }
+    changerAmbiance(dt);
     if (lieu) {                                            // dedans : on ne dessine pas la ville
-      const n = neige.value; if (lieu.id !== "stade") neige.value = 0;
+      const n = neige.value, mouille = pluie.value; if (lieu.id !== "stade") neige.value = 0; pluie.value = 0;
       const p = camera.position; if (lieu.id === "stade" && lieu.etat.buts >= 3) jeu.reussir("buts"); if (lieu.id === "banque" && p.z < -13.5) jeu.reussir("coffre"); if (lieu.id === "suite" && p.z < -6.2) jeu.reussir("suite");
-      if (lieu.siege) camera.position.set(...lieu.siege); promenade.avance(dt); if (lieu.siege) camera.position.set(...lieu.siege); lieu.avance(dt, camera); proposer(); if (deco.maquette) manettes.update(); dessiner(lieu.scene, camera); neige.value = n; return;
+      if (lieu.siege) camera.position.set(...lieu.siege); promenade.avance(dt); if (lieu.siege) camera.position.set(...lieu.siege); lieu.avance(dt, camera); proposer(); if (deco.maquette) manettes.update(); dessiner(lieu.scene, camera); neige.value = n; pluie.value = mouille; return;
     }
     circulation.avance(CALME ? 0 : dt, camera.position);
     if (vol) {
@@ -305,9 +319,12 @@ async function demarrer() {
     for (const f of anime) f();
     proposer();
     const engin = promenade.engin, pos = engin || (promenade.actif ? camera.position : manettes.target), vue2 = camera.getWorldDirection(regard);
-    conduite.avance(dt, engin); hiver.avance(CALME ? 0 : dt, true, rendu.getPixelRatio()); if (CALME) neige.value = enNeige ? 1 : 0;
-    jeu.avance(dt, { x: pos.x, z: pos.z, a: engin ? engin.a : Math.atan2(vue2.x, vue2.z), r: engin ? (engin.id === "bateau" ? 6 : 3.6) : promenade.actif && !promenade.monture ? 2.4 : 0 }, engin, conduite.engins.filter((e) => e !== engin));
-    if (engin) $("#vitesse").textContent = `${engin.id === "bateau" ? "🚤" : "🚗"} ${Math.round(Math.abs(engin.v) * 3.6)} km/h`;
+    conduite.avance(dt, engin); hiver.avance(CALME ? 0 : dt, true, rendu.getPixelRatio()); averse.avance(CALME ? 9 : dt); if (CALME) neige.value = meteo === "neige" ? 1 : 0;
+    habitants.avance(dt, promenade.actif && !promenade.monture);
+    const anneau = avion.anneaux(engin?.id === "avion", jeu.garde().faites.includes("anneaux")); if (anneau >= 0) { if (avion.passes.size === 6) jeu.reussir("anneaux"); else jeu.annoncer(`✨ Anneau ${avion.passes.size} sur 6`); }
+    if (engin?.id === "avion") { if (engin.vol && engin.y > 25) aVole = true; if (engin.atterri) { if (aVole) { jeu.reussir("atterrir"); jeu.annoncer("🛬 Bel atterrissage, pilote !"); } aVole = false; } }
+    jeu.avance(dt, { x: pos.x, z: pos.z, a: engin ? engin.a : Math.atan2(vue2.x, vue2.z), r: engin ? (engin.id === "avion" ? 0 : engin.id === "bateau" ? 6 : 3.6) : promenade.actif && !promenade.monture ? 2.4 : 0 }, engin, conduite.engins.filter((e) => e !== engin));
+    if (engin) $("#vitesse").textContent = `${engin.signe || (engin.id === "bateau" ? "🚤" : "🚗")} ${Math.round(Math.abs(engin.v) * 3.6)} km/h${engin.id === "avion" ? ` · ${Math.round(engin.y)} m` : ""}`;
     const posees = [];
     for (const p of [...portes].sort((a, b) => a.point.distanceTo(camera.position) - b.point.distanceTo(camera.position))) {
       p.lien.classList.toggle("loin", p.point.distanceTo(camera.position) > 330);
@@ -328,7 +345,7 @@ async function demarrer() {
   }
   image(0); document.body.classList.add("prete");
   demanderEtat(); setInterval(() => { if (!document.hidden) demanderEtat(); }, 5000);
-  window.gioCity = { deco, maisons, image, scene, dessiner, photo7K, QUALITE, conduite, hiver, jeu, conduire, neige, circulation, entrerDans, quitterLieu, montures, monterDans, agir: () => offre?.fait(), get offre() { return offre?.texte; }, get lieu() { return lieu; }, promenade, auBord, voler, camera, manettes, rendu, portes, etat, mesure };   // pour bricoler dans la console (F12)
+  window.gioCity = { avion, habitants, promenade, libre: promenade.libre, regler: (a, b) => { moment = a || moment; meteo = b || meteo; direMoment(); direMeteo(true); Object.assign(ambiance, viser2()); eclairer(ambiance.n, ambiance.s, ambiance.g); }, deco, maisons, image, scene, dessiner, photo7K, QUALITE, conduite, hiver, jeu, conduire, neige, circulation, entrerDans, quitterLieu, montures, monterDans, agir: () => offre?.fait(), get offre() { return offre?.texte; }, get lieu() { return lieu; }, promenade, auBord, voler, camera, manettes, rendu, portes, etat, mesure };   // pour bricoler dans la console (F12)
   if (OPTIONS.has("fixe")) return;
   let avant = performance.now(), debut = avant;
   rendu.setAnimationLoop((ms) => {

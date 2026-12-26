@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gio City</title>
-  <meta name="claude:search" content="Gio City, une ville en 3D dans le navigateur : on la survole, on marche dans les rues, on entre dans un hôtel, une banque et un stade, on tire au but, on conduit une voiture et un bateau, on cherche des pièces, on monte dans la grande roue. Neige en hiver. Vue colorée, jour et nuit, port et plage.">
-  <meta name="description" content="Gio City, une ville 3D : la place, les boutiques, le port et la plage.">
+  <meta name="claude:search" content="Gio City, une ville en 3D dans le navigateur : on la survole, on marche dans les rues, on entre dans un hôtel, une banque et un stade, on tire au but, on conduit une voiture et un bateau, on pilote un avion, on fait des pizzas, on cherche des pièces, on monte dans la grande roue. Neige en hiver. Vue colorée, jour et nuit, port et plage.">
+  <meta name="description" content="Gio City, une ville 3D : la place, les boutiques, le port, la plage et l'aéroport.">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
@@ -44,6 +44,17 @@
     <div class="deco-actions"><button type="button" id="deco-gauche" title="Tourner" aria-label="Tourner à gauche">↺</button><button type="button" id="deco-droite" title="Tourner" aria-label="Tourner à droite">↻</button><button type="button" id="deco-copie">Copier</button><button type="button" id="deco-enlever">🗑️ Enlever</button></div>
     <div id="deco-couleurs" role="group" aria-label="La couleur"></div>
   </div>
+  <section id="bulle" aria-labelledby="bulle-nom" hidden>
+    <h2 id="bulle-nom"></h2>
+    <p id="bulle-texte" role="status"></p>
+    <button type="button" id="bulle-suite">Suite ▶</button>
+  </section>
+  <section id="pizza" aria-labelledby="pizza-nom" hidden>
+    <h2 id="pizza-nom">🍕 En cuisine !</h2>
+    <p id="pizza-demande" role="status"></p>
+    <div id="pizza-choix" role="group" aria-label="Les ingrédients"></div>
+    <div class="pizza-bas"><button type="button" id="pizza-four">🔥 Au four !</button><button type="button" id="pizza-fini">✔ Fini</button></div>
+  </section>
   <div id="rideau"></div>
   <div id="pave" role="group" aria-label="Marcher"><button type="button" data-pas="tg" aria-label="Tourner à gauche">◀</button><button type="button" data-pas="av" aria-label="Avancer">▲</button><button type="button" data-pas="ar" aria-label="Reculer">▼</button><button type="button" data-pas="td" aria-label="Tourner à droite">▶</button></div>
   <p class="aide">Glisse pour tourner · molette pour zoomer · clic droit ou flèches pour avancer</p>

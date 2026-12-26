@@ -3,18 +3,19 @@ import * as THREE from "three";
 import { coque, hasard, nuit } from "../kit.js";
 import { BORD, jardin, pate, RUE, rues, vie } from "../urbanisme.js";
 import { boucle } from "../circulation.js";
+import { pizzeria } from "../batiments/pizzeria.js";
 
 const VOILES = ["#ffffff", "#ffffff", "#1f7f95", "#e8503a", "#f4b942", "#2f4858"];
 
 export const port = {
   id: "port", nom: "Le port", case: [1, 0],
   eau: [[78, -146, 340, 146]],                          // le bassin, creusé jusqu'à la mer
-  vues: [{ nom: "Le port", oeil: [262, 62, 96], cible: [84, 0, -34] }],
+  vues: [{ nom: "Le port", oeil: [262, 62, 96], cible: [84, 0, -34] }, { nom: "Pizza Gio", oeil: [-22, 20, 46], cible: [0, 4, 84] }],
   construire(ch, ville) {
     const G = [[-RUE, -BORD, BORD], [RUE, -BORD, BORD]];
     rues(ch, (dx, dz) => ville.voisin(this, dx, dz), G, [[-RUE, -BORD, 66], [RUE, -BORD, 66]]);
     pate(ch, -131, -131, 130, 130, 3, 5, 51); pate(ch, -131, 0, 130, 108, 3, 5, 53); pate(ch, -131, 131, 130, 130, 2, 4, 55);
-    pate(ch, 0, -131, 108, 130, 3, 4, 57); pate(ch, 0, 0, 108, 108, 3, 4, 59); jardin(ch, 0, 131, 108);
+    pate(ch, 0, -131, 108, 130, 3, 4, 57); pate(ch, 0, 0, 108, 108, 3, 4, 59); jardin(ch, 0, 131, 108, [-18, -65, 18, -22]); ch.dans(0, 88, Math.PI, () => pizzeria(ch, ville.temps));
 
     // les quais
     const quai = (x, z, w, d) => { ch.boite("dalles", w, 5, d, x, -4.8, z, "#dccfb6"); };
